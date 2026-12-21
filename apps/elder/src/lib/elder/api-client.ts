@@ -9,6 +9,8 @@ export type ApiErrorBody = {
   storeMode?: "supabase" | "memory";
 };
 
+const SESSION_TIMEOUT_MS = 8_000;
+
 async function parseJson<T>(response: Response): Promise<T> {
   return (await response.json()) as T;
 }
@@ -42,23 +44,36 @@ export async function fetchElderSession(deviceKey?: string | null): Promise<{
   const key = deviceKey ?? readDeviceKey();
   if (!key) return null;
 
-  const response = await fetch("/api/elders/session", {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ deviceKey: key }),
-  });
+  const controller = new AbortController();
+  const timer = window.setTimeout(() => controller.abort(), SESSION_TIMEOUT_MS);
 
-  if (response.status === 401 || response.status === 404) {
-    return null;
-  }
+  try {
+    const response = await fetch("/api/elders/session", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ deviceKey: key }),
+      signal: controller.signal,
+    });
 
-  const body = await parseJson<
-    { elder: ElderPublicProfile; storeMode: string } | ApiErrorBody
-  >(response);
-  if (!response.ok) {
-    throw body;
+    if (response.status === 401 || response.status === 404) {
+      return null;
+    }
+
+    const body = await parseJson<
+      { elder: ElderPublicProfile; storeMode: string } | ApiErrorBody
+    >(response);
+    if (!response.ok) {
+      throw body;
+    }
+    return body as { elder: ElderPublicProfile; storeMode: string };
+  } catch (error) {
+    if (error instanceof DOMException && error.name === "AbortError") {
+      throw { error: "session_timeout" } satisfies ApiErrorBody;
+    }
+    throw error;
+  } finally {
+    window.clearTimeout(timer);
   }
-  return body as { elder: ElderPublicProfile; storeMode: string };
 }
 
 export async function fetchElderProfile(): Promise<{

@@ -19,7 +19,8 @@
 - **M2** 停用長者：`volunteer_can_access`／help_requests RLS 對齊  
 - **M3–M6** 義工列表錄音播放器、「我的積分」、積分文案、長者 `/profile` 入口  
 - **M7–M9** BigButton 停用對比、UUID／body 上限、緊急桌面通知／標題閃爍  
-**2026-11-24 答辯示範資料**：新增 `pnpm seed:defense-demo`（3 長者、8 義工、30 求助、2 緊急、一個月日誌）＋ `docs/DEFENSE_DEMO_SCRIPT.md` 五分鐘示範劇本（排行榜／活躍度／日誌）。
+**2026-11-24 答辯示範資料**：新增 `pnpm seed:defense-demo`（3 長者、8 義工、30 求助、2 緊急、一個月日誌）＋ `docs/DEFENSE_DEMO_SCRIPT.md` 五分鐘示範劇本（排行榜／活躍度／日誌）。  
+**2026-12-21 真實使用改進**：網絡逾時不再清除長者裝置密鑰；緊急求助先撥號再定位；防止重複求助單；取消／結束緊急要再確認；警方追蹤頁可致電同開地圖；義工接單前確認、顯示等候時間；管理員手機選單與儀表板捷徑。還原說明見 `docs/USABILITY_UPDATE.md`。
 
 ---
 

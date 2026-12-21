@@ -9,6 +9,8 @@ const nextConfig: NextConfig = {
   transpilePackages: ["@eldersafe/shared"],
   // Same tunnel allowlist as elder — keep phone testing consistent.
   allowedDevOrigins: [
+    "127.0.0.1",
+    "localhost",
     "*.ngrok-free.app",
     "*.ngrok-free.dev",
     "*.ngrok.app",

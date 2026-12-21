@@ -76,8 +76,24 @@ export function BigButton({
       );
     }
 
+    const href = rest.href;
+    const isExternal =
+      href.startsWith("tel:") ||
+      href.startsWith("sms:") ||
+      href.startsWith("http://") ||
+      href.startsWith("https://") ||
+      href.startsWith("mailto:");
+
+    if (isExternal) {
+      return (
+        <a href={href} className={classes}>
+          {children}
+        </a>
+      );
+    }
+
     return (
-      <Link href={rest.href} className={classes}>
+      <Link href={href} className={classes}>
         {children}
       </Link>
     );

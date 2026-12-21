@@ -1,6 +1,7 @@
 import { randomBytes, randomUUID } from "node:crypto";
 import {
   createSupabaseServiceClient,
+  decodeEmergencyContact,
   tryGetSupabaseAnonConfig,
   tryGetSupabaseServiceRoleKey,
 } from "@eldersafe/shared";
@@ -11,6 +12,9 @@ export type EmergencyElderSnapshot = {
   name: string;
   age: number;
   address: string;
+  phone: string;
+  emergencyContactName: string;
+  emergencyContactPhone: string;
   healthNotes: string | null;
 };
 
@@ -45,6 +49,9 @@ export type PublicTrackPayload = {
     name: string;
     age: number;
     address: string;
+    phone: string;
+    emergencyContactName: string;
+    emergencyContactPhone: string;
   };
   locations: Array<{
     latitude: number;
@@ -277,11 +284,14 @@ export async function getPublicTrackByToken(
 
     const { data: elder, error: elderError } = await supabase
       .from("elders")
-      .select("name, age, address")
+      .select("name, age, address, phone, emergency_contact")
       .eq("id", emergency.elder_id)
       .maybeSingle();
     if (elderError) throw new Error(elderError.message);
     if (!elder) return { payload: null, storeMode: "supabase" };
+    const contact = decodeEmergencyContact(
+      typeof elder.emergency_contact === "string" ? elder.emergency_contact : "",
+    );
 
     const { data: locations, error: locError } = await supabase
       .from("locations")
@@ -304,6 +314,9 @@ export async function getPublicTrackByToken(
           name: elder.name as string,
           age: elder.age as number,
           address: elder.address as string,
+          phone: (elder.phone as string) ?? "",
+          emergencyContactName: contact.name,
+          emergencyContactPhone: contact.phone,
         },
         locations: (locations ?? []).map((row) => ({
           latitude: row.latitude as number,
@@ -343,6 +356,10 @@ export async function getPublicTrackByToken(
         name: emergency.elderSnapshot.name,
         age: emergency.elderSnapshot.age,
         address: emergency.elderSnapshot.address,
+        phone: emergency.elderSnapshot.phone ?? "",
+        emergencyContactName: emergency.elderSnapshot.emergencyContactName ?? "",
+        emergencyContactPhone:
+          emergency.elderSnapshot.emergencyContactPhone ?? "",
       },
       locations,
     },

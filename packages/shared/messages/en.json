@@ -10,7 +10,8 @@
     "healthFail": "Database connection failed",
     "healthChecking": "Checking…",
     "mapLiveLocation": "Live location map",
-    "mapLocationTrail": "Location trail map"
+    "mapLocationTrail": "Location trail map",
+    "offlineBanner": "You are offline. Check Wi-Fi or mobile data and try again."
   },
   "Elder": {
     "title": "ElderSafe for elders",
@@ -21,7 +22,7 @@
     "homeReady": "Your details are ready. Use the button below if you need to change them.",
     "editProfile": "Edit my details",
     "checkingDevice": "Checking this phone…",
-    "sessionCheckFailed": "Could not verify this phone. Please try again, or enter your details again.",
+    "sessionCheckFailed": "The network may be unstable. Your details are still saved on this phone. Please try again. Do not register again unless this is a new phone.",
     "startOnboarding": "Enter my details",
     "continueOnboarding": "Continue entering details",
     "emergencyHelp": "Emergency help (fall, injury)",
@@ -32,7 +33,21 @@
     "assistTitle": "Find someone to help",
     "assistBody": "Record a short voice message to ask for companionship or help.",
     "recordsTitle": "My help records",
-    "recordsBody": "See the status of your help requests."
+    "recordsBody": "See the status of your help requests.",
+    "sessionCheckFailedTitle": "Could not check this phone",
+    "retrySession": "Try again",
+    "newPhoneStartAgain": "This is a new phone. Enter my details again",
+    "resetDeviceWarning": "Entering details again creates a new account on this phone. Old help records may not open here.",
+    "confirmResetDevice": "Yes, enter details again",
+    "keepMyDetails": "Keep my saved details",
+    "offlineBanner": "You are offline. In an emergency, dial the phone number yourself. Other actions need the network.",
+    "activeEmergencyTitle": "Emergency help is still active",
+    "activeEmergencyBody": "Open the emergency screen, keep location sharing on, and end it only when you are safe.",
+    "openEmergency": "Open emergency screen",
+    "openHelpPending": "You already have a help request waiting for a volunteer.",
+    "openHelpStatus": "Open this request",
+    "callFamily": "Call family: {name}",
+    "emergencyStillActiveTap": "Emergency help is still active. Tap the red button to return to the emergency screen."
   },
   "HelpRecords": {
     "title": "My help records",
@@ -63,12 +78,18 @@
       "volunteerDone": "Volunteer {name} finished — please confirm",
       "completed": "Completed",
       "cancelled": "Cancelled"
-    }
+    },
+    "retryLoad": "Reload my records",
+    "confirmCancelTitle": "Cancel this help request?",
+    "confirmCancelBody": "After you cancel, volunteers will no longer see this request. If you still need help, do not cancel.",
+    "confirmCancelYes": "Yes, cancel it",
+    "confirmCancelNo": "Do not cancel",
+    "callVolunteer": "Call volunteer {name}"
   },
   "Emergency": {
     "tapHint": "Tap once. We will ask you again to confirm, to avoid mistakes.",
     "confirmTitle": "Do you really need emergency help?",
-    "confirmBody": "If you confirm, the next step is a countdown and then dialling.",
+    "confirmBody": "If you confirm, the next step starts a countdown, then dialling.",
     "confirmYes": "Yes, start countdown",
     "confirmNo": "No, go back",
     "speechConfirm": "Do you really need emergency help?",
@@ -89,7 +110,15 @@
     "speechStart": "Emergency help. Calling {number} in 5 seconds. Tap Cancel if this was a mistake.",
     "speechCountdown": "{seconds}",
     "speechCalling": "Calling now. Please press the Call button on your phone.",
-    "speechEnded": "Emergency ended. You are marked safe."
+    "speechEnded": "Emergency ended. You are marked safe.",
+    "stillCallHint": "Even if the system could not save this yet, you should still place the emergency call now.",
+    "callNow": "Call {number} now",
+    "retryCreate": "Try notifying the system again",
+    "retrying": "Trying again…",
+    "confirmSafeTitle": "Are you safe now?",
+    "confirmSafeBody": "Ending this will stop emergency location sharing. If you still need help, tap I am not safe yet.",
+    "confirmSafeYes": "Yes, I am safe",
+    "confirmSafeNo": "I am not safe yet"
   },
   "PoliceTrack": {
     "title": "Emergency location",
@@ -105,7 +134,14 @@
       "active": "Emergency is active",
       "resolved": "Marked safe",
       "cancelled": "Cancelled"
-    }
+    },
+    "phone": "Elder phone",
+    "emergencyContact": "Emergency contact",
+    "callElder": "Call the elder",
+    "callFamily": "Call emergency contact",
+    "openMaps": "Open latest location in maps",
+    "startedAt": "Started: {when}",
+    "lastLocationAt": "Latest location time: {when}"
   },
   "LocationShare": {
     "sharingTitle": "Sharing your location",
@@ -169,7 +205,15 @@
       "accepted": "Accepted",
       "completed": "Completed",
       "cancelled": "Cancelled"
-    }
+    },
+    "pauseReplay": "Pause playback",
+    "replayFailed": "Could not play. Please tap again.",
+    "tooShort": "The recording is too short. Tap again and clearly say what help you need.",
+    "checkingOpen": "Checking whether you already have a request…",
+    "alreadyOpenTitle": "You already have an open help request",
+    "alreadyOpenBody": "Please open the existing request first. You can record a new one after it is finished or cancelled.",
+    "openExisting": "Open existing request",
+    "waitingHint": "Please wait. After a volunteer accepts, their name will appear here."
   },
   "Onboarding": {
     "progress": "Step {current} of {total}",
@@ -230,7 +274,13 @@
       "language": {
         "language_invalid": "The language setting is invalid. Please choose a language and try again."
       }
-    }
+    },
+    "introTitle": "Welcome to ElderSafe",
+    "introBody": "This app helps you find someone when you need assistance, or get emergency help. Next you will enter your name, phone, and address.",
+    "introFamily": "If typing is hard, a family member can help fill this in. The details are used only for safety contact.",
+    "introButtons": "After that, home has a red emergency button and a blue help button.",
+    "introStart": "Start entering details",
+    "phoneHint": "Enter an 8-digit Hong Kong number, for example 91234567."
   },
   "Profile": {
     "title": "Edit my details",
@@ -239,7 +289,8 @@
     "save": "Save",
     "saving": "Saving…",
     "saved": "Saved.",
-    "saveFailed": "Could not save. Please check the red messages and try again."
+    "saveFailed": "Could not save. Please check the red messages and try again.",
+    "backHome": "Back to home"
   },
   "DesignTest": {
     "title": "Design system test",
@@ -465,7 +516,9 @@
       "activityBody": "See elder and volunteer activity levels.",
       "leaderboardTitle": "Leaderboard & certificates",
       "leaderboardBody": "Manage monthly rankings and Top 3 PDF certificates."
-    }
+    },
+    "openMenu": "Open menu",
+    "closeMenu": "Close menu"
   },
   "AdminAuth": {
     "loginTitle": "Admin login",
@@ -538,7 +591,8 @@
     "viewEmergencies": "View emergencies",
     "dismissAlert": "Dismiss",
     "enableDesktopNotify": "Enable desktop alerts",
-    "desktopNotifyBody": "Allow browser notifications to get an alert when a new emergency is reported."
+    "desktopNotifyBody": "Allow browser notifications to get an alert when a new emergency is reported.",
+    "openList": "Open related list"
   },
   "AdminLeaderboard": {
     "title": "Leaderboard & certificates",
@@ -1049,7 +1103,8 @@
       "accepted": "Accepted by you",
       "awaiting_elder": "Waiting for elder confirmation",
       "completed": "Completed"
-    }
+    },
+    "waitingMinutes": "Waiting {minutes} min"
   },
   "VolunteerHelpDetail": {
     "title": "Request details",
@@ -1098,7 +1153,11 @@
     "markerVolunteer": "Your location",
     "legendLive": "Live location",
     "legendAddress": "Address",
-    "legendVolunteer": "You"
+    "legendVolunteer": "You",
+    "confirmAcceptTitle": "Accept this request?",
+    "confirmAcceptBody": "Please confirm you have listened to the recording, know the meeting place, and can go. After accepting, contact the elder soon.",
+    "confirmAcceptYes": "Yes, accept",
+    "confirmAcceptNo": "Not yet"
   },
   "VolunteerRecords": {
     "title": "My records",
