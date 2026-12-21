@@ -9,6 +9,7 @@ import { useRouter } from "@/i18n/navigation";
 import { BigButton } from "@/components/ui/BigButton";
 import { BigText } from "@/components/ui/BigText";
 import { Page } from "@/components/ui/Page";
+import { CancelHelpPanel } from "./CancelHelpPanel";
 import { ConfirmCompletePanel } from "./ConfirmCompletePanel";
 import { ElderSessionGate } from "./ElderSessionGate";
 
@@ -239,14 +240,17 @@ function HelpRecordsContent() {
                   />
                 ) : null}
 
+                {item.transcript ? (
+                  <BigText className="text-center">
+                    {t("transcriptPreview", { text: item.transcript })}
+                  </BigText>
+                ) : null}
+
                 {item.canCancel ? (
-                  <BigButton
-                    variant="emergencySoft"
-                    disabled={busy}
-                    onClick={() => void cancelRequest(item.id)}
-                  >
-                    {busy ? t("cancelling") : t("cancelRequest")}
-                  </BigButton>
+                  <CancelHelpPanel
+                    busy={busy}
+                    onCancel={() => cancelRequest(item.id)}
+                  />
                 ) : null}
 
                 <BigButton

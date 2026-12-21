@@ -55,11 +55,13 @@ export async function POST(request: Request, context: RouteContext) {
     });
   } catch (error) {
     const code = toSafeErrorCode(error, "help_request_cancel_failed");
-    const notPending = code === "HELP_REQUEST_NOT_PENDING";
+    const notCancellable =
+      code === "HELP_REQUEST_NOT_PENDING" ||
+      code === "HELP_REQUEST_NOT_CANCELLABLE";
     const notFound = code === "HELP_REQUEST_NOT_FOUND";
     return Response.json(
-      { error: notPending ? "not_pending" : notFound ? "not_found" : code },
-      { status: notFound ? 404 : notPending ? 409 : 500 },
+      { error: notCancellable ? "not_cancellable" : notFound ? "not_found" : code },
+      { status: notFound ? 404 : notCancellable ? 409 : 500 },
     );
   }
 }

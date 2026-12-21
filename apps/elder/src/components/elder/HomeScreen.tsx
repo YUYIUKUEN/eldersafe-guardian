@@ -49,6 +49,9 @@ function HomeContent({ elder }: { elder: ElderPublicProfile }) {
           {tEmergency("confirmTitle")}
         </BigText>
         <BigText className="text-center">{tEmergency("confirmBody")}</BigText>
+        <BigText className="text-center" tone="muted">
+          {tEmergency("confirmFamilyHint")}
+        </BigText>
 
         <section className="flex flex-1 flex-col gap-4 pb-2">
           <BigButton

@@ -42,6 +42,8 @@ const FILES = [
   "supabase/migrations/014_volunteer_phone_before_accept.sql",
   "supabase/migrations/015_meeting_place_completion_proof.sql",
   "supabase/migrations/016_track_expiry_disabled_elder_force_confirm.sql",
+  "supabase/migrations/017_emergency_contact_method.sql",
+  "supabase/migrations/018_restore_volunteer_feed_meeting_place.sql",
 ];
 
 function buildConnectionConfig() {

@@ -207,19 +207,40 @@ export function AudioPlayer({
     }
   }
 
+  const transcriptText = transcript?.trim() ?? "";
+  const transcriptBlock = (
+    <div className="rounded-xl bg-slate-50 px-3 py-2">
+      <p className="text-sm font-semibold text-slate-800">{t("transcript")}</p>
+      {transcriptText ? (
+        <p className="mt-1 whitespace-pre-wrap text-sm text-slate-700">
+          {transcriptText}
+        </p>
+      ) : (
+        <p className="mt-1 text-sm text-slate-500">{t("transcriptEmpty")}</p>
+      )}
+    </div>
+  );
+
   if (source.status === "loading") {
-    return <p className="text-sm text-slate-600">{t("audioLoading")}</p>;
+    return (
+      <div className="space-y-3">
+        <p className="text-sm text-slate-600">{t("audioLoading")}</p>
+        {transcriptBlock}
+      </div>
+    );
   }
   if (source.status === "error") {
     return (
-      <p className="text-sm font-medium text-red-700" role="alert">
-        {source.message}
-      </p>
+      <div className="space-y-3">
+        <p className="text-sm font-medium text-red-700" role="alert">
+          {source.message}
+        </p>
+        {transcriptBlock}
+      </div>
     );
   }
 
   const progressMax = duration > 0 ? duration : 0;
-  const transcriptText = transcript?.trim() ?? "";
 
   return (
     <div className="space-y-3">
@@ -285,16 +306,7 @@ export function AudioPlayer({
         </p>
       ) : null}
 
-      <div className="rounded-xl bg-slate-50 px-3 py-2">
-        <p className="text-sm font-semibold text-slate-800">{t("transcript")}</p>
-        {transcriptText ? (
-          <p className="mt-1 whitespace-pre-wrap text-sm text-slate-700">
-            {transcriptText}
-          </p>
-        ) : (
-          <p className="mt-1 text-sm text-slate-500">{t("transcriptEmpty")}</p>
-        )}
-      </div>
+      {transcriptBlock}
     </div>
   );
 }

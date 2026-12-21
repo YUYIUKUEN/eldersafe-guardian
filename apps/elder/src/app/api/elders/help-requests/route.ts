@@ -36,6 +36,15 @@ function parseMeetingType(value: FormDataEntryValue | null): HelpMeetingType | n
   return null;
 }
 
+const MAX_TRANSCRIPT_CHARS = 2000;
+
+function parseTranscript(value: FormDataEntryValue | null): string | null {
+  if (typeof value !== "string") return null;
+  const trimmed = value.replace(/\s+/g, " ").trim();
+  if (!trimmed) return null;
+  return trimmed.slice(0, MAX_TRANSCRIPT_CHARS);
+}
+
 function resolveMeetingPlace(
   meetingType: HelpMeetingType,
   elder: { address: string; meetingPlace: string | null },
@@ -150,6 +159,7 @@ export async function POST(request: Request) {
   }
 
   const meetingPlace = resolveMeetingPlace(meetingType, elder);
+  const transcript = parseTranscript(form.get("transcript"));
 
   try {
     const bytes = new Uint8Array(await audio.arrayBuffer());
@@ -160,6 +170,7 @@ export async function POST(request: Request) {
       extension,
       meetingType,
       meetingPlace,
+      transcript,
     });
 
     await store.writeActivity({
@@ -174,6 +185,7 @@ export async function POST(request: Request) {
         meetingType,
         meetingPlace,
         mimeType,
+        hasTranscript: Boolean(transcript),
       },
     });
 
@@ -184,6 +196,7 @@ export async function POST(request: Request) {
         createdAt: record.createdAt,
         meetingType: record.meetingType,
         meetingPlace: record.meetingPlace,
+        transcript: record.transcript,
       },
       storeMode,
     });

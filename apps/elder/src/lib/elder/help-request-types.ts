@@ -16,4 +16,16 @@ export type HelpRequestListItem = {
   awaitingElderConfirm: boolean;
   canCancel: boolean;
   canConfirm: boolean;
+  transcript: string | null;
+  meetingType: "home" | "custom" | null;
+  meetingPlace: string | null;
 };
+
+/** Elders may cancel before a volunteer finishes the job. */
+export function canElderCancelHelpRequest(input: {
+  status: HelpRequestStatus;
+  completedAt: string | null;
+}): boolean {
+  if (input.status === "pending") return true;
+  return input.status === "accepted" && input.completedAt == null;
+}

@@ -12,6 +12,14 @@ import { LocationSharingPanel } from "./LocationSharingPanel";
 
 const COUNTDOWN_SECONDS = 5;
 
+type ContactMethod = "police" | "family";
+
+type FamilyContact = {
+  name: string;
+  phone: string;
+  dialNumber: string | null;
+};
+
 type EmergencyPayload = {
   id: string;
   status: "active" | "resolved" | "cancelled";
@@ -19,9 +27,10 @@ type EmergencyPayload = {
   trackPath: string;
   startedAt: string;
   endedAt: string | null;
+  contactMethod: ContactMethod;
 };
 
-type Phase = "loading" | "countdown" | "active" | "ended" | "error";
+type Phase = "loading" | "choose" | "countdown" | "active" | "ended" | "error";
 
 function speak(text: string, locale: string) {
   if (typeof window === "undefined" || !window.speechSynthesis) return;
@@ -47,13 +56,21 @@ function EmergencyContent() {
   const [secondsLeft, setSecondsLeft] = useState(COUNTDOWN_SECONDS);
   const [emergency, setEmergency] = useState<EmergencyPayload | null>(null);
   const [dialNumber, setDialNumber] = useState<string | null>(null);
+  const [familyContact, setFamilyContact] = useState<FamilyContact | null>(null);
+  const [contactMethod, setContactMethod] = useState<ContactMethod>("police");
   const [error, setError] = useState<string | null>(null);
   const [ending, setEnding] = useState(false);
   const [dialOpened, setDialOpened] = useState(false);
+  const [lastDialed, setLastDialed] = useState<string | null>(null);
 
   const cancelledRef = useRef(false);
   const firedRef = useRef(false);
   const countdownSpeechKeyRef = useRef<string | null>(null);
+  const contactMethodRef = useRef<ContactMethod>("police");
+
+  useEffect(() => {
+    contactMethodRef.current = contactMethod;
+  }, [contactMethod]);
 
   useEffect(() => {
     cancelledRef.current = false;
@@ -78,6 +95,7 @@ function EmergencyContent() {
         const payload = (await response.json()) as {
           emergency?: EmergencyPayload | null;
           dialNumber?: string;
+          familyContact?: FamilyContact;
           error?: string;
         };
         if (!response.ok) {
@@ -88,15 +106,18 @@ function EmergencyContent() {
         if (payload.dialNumber) {
           setDialNumber(payload.dialNumber);
         }
+        if (payload.familyContact) {
+          setFamilyContact(payload.familyContact);
+        }
 
         if (payload.emergency?.status === "active") {
           setEmergency(payload.emergency);
+          setContactMethod(payload.emergency.contactMethod ?? "police");
           setPhase("active");
           return;
         }
 
-        setPhase("countdown");
-        setSecondsLeft(COUNTDOWN_SECONDS);
+        setPhase("choose");
       } catch {
         if (!ignore) {
           setError(t("loadFailed"));
@@ -115,40 +136,10 @@ function EmergencyContent() {
     };
   }, [router, t]);
 
-  useEffect(() => {
-    if (phase !== "countdown") return;
-
-    const numberLabel = dialNumber ?? "999";
-    const speechKey = `start-${locale}-${numberLabel}`;
-    if (countdownSpeechKeyRef.current !== speechKey) {
-      countdownSpeechKeyRef.current = speechKey;
-      speak(t("speechStart", { number: numberLabel }), locale);
-      vibratePulse();
-    }
-
-    if (secondsLeft <= 0) {
-      if (!firedRef.current) {
-        firedRef.current = true;
-        void triggerEmergency();
-      }
-      return;
-    }
-
-    speak(
-      t("speechCountdown", { seconds: secondsLeft, number: numberLabel }),
-      locale,
-    );
-    vibratePulse();
-
-    const timer = window.setTimeout(() => {
-      setSecondsLeft((value) => value - 1);
-    }, 1000);
-
-    return () => {
-      window.clearTimeout(timer);
-    };
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- countdown driven by secondsLeft/phase
-  }, [phase, secondsLeft, locale, t, dialNumber]);
+  const chosenNumber =
+    contactMethod === "family"
+      ? (familyContact?.dialNumber ?? null)
+      : dialNumber;
 
   async function readOptionalPosition(): Promise<{
     latitude: number | null;
@@ -176,6 +167,22 @@ function EmergencyContent() {
     }
   }
 
+  function numberForMethod(
+    method: ContactMethod,
+    policeNumber: string | null,
+    family: FamilyContact | null,
+  ): string | null {
+    if (method === "family") return family?.dialNumber ?? null;
+    return policeNumber;
+  }
+
+  function openDialer(number: string | null) {
+    if (!number) return;
+    setDialOpened(true);
+    setLastDialed(number);
+    window.location.href = `tel:${number}`;
+  }
+
   async function triggerEmergency() {
     if (cancelledRef.current) return;
 
@@ -191,6 +198,8 @@ function EmergencyContent() {
     const coords = await readOptionalPosition();
     if (cancelledRef.current) return;
 
+    const method = contactMethodRef.current;
+
     try {
       const response = await fetch("/api/elders/emergencies", {
         method: "POST",
@@ -198,7 +207,7 @@ function EmergencyContent() {
           "Content-Type": "application/json",
           "X-Elder-Device-Key": deviceKey,
         },
-        body: JSON.stringify(coords),
+        body: JSON.stringify({ ...coords, contactMethod: method }),
       });
 
       if (response.status === 401) {
@@ -210,6 +219,7 @@ function EmergencyContent() {
       const payload = (await response.json()) as {
         emergency?: EmergencyPayload;
         dialNumber?: string;
+        familyContact?: FamilyContact;
         error?: string;
       };
 
@@ -221,18 +231,72 @@ function EmergencyContent() {
 
       setEmergency(payload.emergency);
       setDialNumber(payload.dialNumber ?? null);
+      if (payload.familyContact) setFamilyContact(payload.familyContact);
       setPhase("active");
 
-      if (payload.dialNumber) {
-        setDialOpened(true);
-        window.location.href = `tel:${payload.dialNumber}`;
-      }
+      openDialer(
+        numberForMethod(
+          method,
+          payload.dialNumber ?? null,
+          payload.familyContact ?? familyContact,
+        ),
+      );
     } catch {
       if (!cancelledRef.current) {
         setError(t("createFailed"));
         setPhase("error");
       }
     }
+  }
+
+  useEffect(() => {
+    if (phase !== "countdown") return;
+
+    const numberLabel = chosenNumber ?? dialNumber ?? "999";
+    const speechKey = `start-${locale}-${numberLabel}-${contactMethod}`;
+    if (countdownSpeechKeyRef.current !== speechKey) {
+      countdownSpeechKeyRef.current = speechKey;
+      speak(t("speechStart", { number: numberLabel }), locale);
+      vibratePulse();
+    }
+
+    if (secondsLeft <= 0) {
+      if (!firedRef.current) {
+        firedRef.current = true;
+        void triggerEmergency();
+      }
+      return;
+    }
+
+    speak(
+      t("speechCountdown", { seconds: secondsLeft, number: numberLabel }),
+      locale,
+    );
+    vibratePulse();
+
+    const timer = window.setTimeout(() => {
+      setSecondsLeft((value) => value - 1);
+    }, 1000);
+
+    return () => {
+      window.clearTimeout(timer);
+    };
+    // Countdown is driven by phase and secondsLeft.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [phase, secondsLeft, locale, t, chosenNumber, contactMethod, dialNumber]);
+
+  function startCountdown(method: ContactMethod) {
+    if (method === "family" && !familyContact?.dialNumber) {
+      setError(t("familyUnavailable"));
+      return;
+    }
+    cancelledRef.current = false;
+    firedRef.current = false;
+    countdownSpeechKeyRef.current = null;
+    setError(null);
+    setContactMethod(method);
+    setSecondsLeft(COUNTDOWN_SECONDS);
+    setPhase("countdown");
   }
 
   function cancelCountdown() {
@@ -244,7 +308,8 @@ function EmergencyContent() {
     if (typeof navigator !== "undefined" && navigator.vibrate) {
       navigator.vibrate(0);
     }
-    router.replace("/");
+    setPhase("choose");
+    setSecondsLeft(COUNTDOWN_SECONDS);
   }
 
   async function endEmergency() {
@@ -296,13 +361,58 @@ function EmergencyContent() {
     );
   }
 
+  if (phase === "choose") {
+    return (
+      <Page backHref="/">
+        <BigText as="h1" size="title" tone="emergency" className="text-center">
+          {t("chooseTitle")}
+        </BigText>
+        <BigText className="text-center">{t("chooseBody")}</BigText>
+        {error ? (
+          <p role="alert" className="text-[22px] font-bold text-emergency">
+            {error}
+          </p>
+        ) : null}
+        <section className="flex flex-1 flex-col gap-4 pb-2">
+          <BigButton
+            variant="assist"
+            className="min-h-[120px] whitespace-normal text-[26px] leading-snug"
+            disabled={!familyContact?.dialNumber}
+            onClick={() => startCountdown("family")}
+          >
+            {familyContact?.name
+              ? t("chooseFamily", { name: familyContact.name })
+              : t("chooseFamilyFallback")}
+          </BigButton>
+          <BigText className="text-center" tone="muted">
+            {t("chooseFamilyHint")}
+          </BigText>
+          <BigButton
+            variant="emergency"
+            className="min-h-[120px] whitespace-normal text-[26px] leading-snug"
+            onClick={() => startCountdown("police")}
+          >
+            {t("choosePolice", { number: dialNumber ?? "999" })}
+          </BigButton>
+          <BigText className="text-center" tone="muted">
+            {t("choosePoliceHint")}
+          </BigText>
+        </section>
+      </Page>
+    );
+  }
+
   if (phase === "countdown") {
-    const numberLabel = dialNumber ?? "999";
+    const numberLabel = chosenNumber ?? dialNumber ?? "999";
     return (
       <div className="flex min-h-full flex-1 flex-col bg-emergency px-4 py-6 text-emergency-fg">
         <div className="flex flex-1 flex-col items-center justify-center gap-6 text-center">
           <p className="text-[28px] font-bold leading-tight">
-            {t("countdownTitle", { number: numberLabel })}
+            {contactMethod === "family"
+              ? t("countdownFamilyTitle", {
+                  name: familyContact?.name ?? t("familyFallback"),
+                })
+              : t("countdownTitle", { number: numberLabel })}
           </p>
           <p
             aria-live="assertive"
@@ -348,14 +458,46 @@ function EmergencyContent() {
 
       {isActive ? (
         <p className="text-center text-[26px] font-bold leading-snug text-emergency">
+          {emergency?.contactMethod === "family"
+            ? t("activeFamily", {
+                name: familyContact?.name ?? t("familyFallback"),
+              })
+            : t("activePolice")}
+        </p>
+      ) : null}
+
+      {isActive ? (
+        <p className="text-center text-[26px] font-bold leading-snug text-emergency">
           {t("pressCall")}
         </p>
       ) : null}
 
-      {dialOpened && dialNumber ? (
+      {dialOpened && lastDialed ? (
         <BigText className="text-center" tone="muted">
-          {t("dialHint", { number: dialNumber })}
+          {t("dialHint", { number: lastDialed })}
         </BigText>
+      ) : null}
+
+      {isActive ? (
+        <section className="flex flex-col gap-3">
+          <BigButton
+            variant="assist"
+            className="min-h-[88px] whitespace-normal text-[24px] leading-snug"
+            disabled={!familyContact?.dialNumber}
+            onClick={() => openDialer(familyContact?.dialNumber ?? null)}
+          >
+            {familyContact?.name
+              ? t("callFamilyAgain", { name: familyContact.name })
+              : t("callFamilyAgainFallback")}
+          </BigButton>
+          <BigButton
+            variant="emergency"
+            className="min-h-[88px] whitespace-normal text-[24px] leading-snug"
+            onClick={() => openDialer(dialNumber)}
+          >
+            {t("callPoliceAgain", { number: dialNumber ?? "999" })}
+          </BigButton>
+        </section>
       ) : null}
 
       {emergency ? (

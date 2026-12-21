@@ -8,6 +8,7 @@ import { useRouter } from "@/i18n/navigation";
 import { BigButton } from "@/components/ui/BigButton";
 import { BigText } from "@/components/ui/BigText";
 import { Page } from "@/components/ui/Page";
+import { CancelHelpPanel } from "./CancelHelpPanel";
 import { ConfirmCompletePanel } from "./ConfirmCompletePanel";
 
 const POLL_MS = 4_000;
@@ -83,6 +84,8 @@ export function HelpRequestStatusScreen({ id }: { id: string }) {
         headers: { "X-Elder-Device-Key": deviceKey },
       });
       if (!response.ok) throw new Error("cancel_failed");
+      await reloadItem(deviceKey);
+      setError(null);
     } catch {
       setError(tRecords("cancelFailed"));
     } finally {
@@ -186,6 +189,23 @@ export function HelpRequestStatusScreen({ id }: { id: string }) {
             <BigText tone="muted">{t("statusHint")}</BigText>
           </div>
 
+          {item.transcript ? (
+            <div className="rounded-2xl border-2 border-border bg-surface px-4 py-4">
+              <BigText size="caption" tone="assist" className="mb-2 text-center">
+                {t("speechReviewLabel")}
+              </BigText>
+              <BigText className="text-center">{item.transcript}</BigText>
+            </div>
+          ) : null}
+
+          {item.meetingPlace ? (
+            <BigText className="text-center" tone="muted">
+              {item.meetingType === "custom"
+                ? t("meetingSummaryCustom", { place: item.meetingPlace })
+                : t("meetingSummaryHome", { place: item.meetingPlace })}
+            </BigText>
+          ) : null}
+
           {item.canConfirm ? (
             <ConfirmCompletePanel
               busy={busy}
@@ -194,13 +214,10 @@ export function HelpRequestStatusScreen({ id }: { id: string }) {
           ) : null}
 
           {item.canCancel ? (
-            <BigButton
-              variant="emergencySoft"
-              disabled={busy}
-              onClick={() => void cancelRequest()}
-            >
-              {busy ? tRecords("cancelling") : tRecords("cancelRequest")}
-            </BigButton>
+            <CancelHelpPanel
+              busy={busy}
+              onCancel={() => cancelRequest()}
+            />
           ) : null}
 
           <BigButton href="/records" variant="assist">

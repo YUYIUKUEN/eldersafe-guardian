@@ -9,8 +9,16 @@ import {
   pickSupportedAudioFormat,
   type PickedAudioFormat,
 } from "@/lib/elder/media-recorder";
+import {
+  clipTranscript,
+  isSpeechRecognitionSupported,
+  MAX_TRANSCRIPT_CHARS,
+  startSpeechCapture,
+  type SpeechCaptureHandle,
+} from "@/lib/elder/speech-recognition";
 import { Link, useRouter } from "@/i18n/navigation";
 import { BigButton } from "@/components/ui/BigButton";
+import { BigField } from "@/components/ui/BigField";
 import { BigText } from "@/components/ui/BigText";
 import { Page } from "@/components/ui/Page";
 import { ElderSessionGate } from "./ElderSessionGate";
@@ -34,6 +42,10 @@ function VoiceAssistContent({ elder }: { elder: ElderPublicProfile }) {
   const [format, setFormat] = useState<PickedAudioFormat | null>(null);
   const [audioUrl, setAudioUrl] = useState<string | null>(null);
   const [meetingType, setMeetingType] = useState<HelpMeetingType>("home");
+  const [transcript, setTranscript] = useState("");
+  const [interimTranscript, setInterimTranscript] = useState("");
+  const [speechSupported, setSpeechSupported] = useState(false);
+  const [speechHint, setSpeechHint] = useState<string | null>(null);
 
   const mediaRecorderRef = useRef<MediaRecorder | null>(null);
   const streamRef = useRef<MediaStream | null>(null);
@@ -44,20 +56,43 @@ function VoiceAssistContent({ elder }: { elder: ElderPublicProfile }) {
   const autoStopRef = useRef<number | null>(null);
   const autoSubmitRef = useRef(false);
   const meetingTypeRef = useRef<HelpMeetingType>(meetingType);
+  const transcriptRef = useRef("");
+  const speechRef = useRef<SpeechCaptureHandle | null>(null);
 
   useEffect(() => {
     meetingTypeRef.current = meetingType;
   }, [meetingType]);
 
   useEffect(() => {
+    transcriptRef.current = transcript;
+  }, [transcript]);
+
+  useEffect(() => {
     return () => {
-      cleanupRecording();
+      speechRef.current?.stop();
+      speechRef.current = null;
+      if (timerRef.current != null) {
+        window.clearInterval(timerRef.current);
+        timerRef.current = null;
+      }
+      if (autoStopRef.current != null) {
+        window.clearTimeout(autoStopRef.current);
+        autoStopRef.current = null;
+      }
+      streamRef.current?.getTracks().forEach((track) => track.stop());
+      streamRef.current = null;
       if (audioUrlRef.current) {
         URL.revokeObjectURL(audioUrlRef.current);
         audioUrlRef.current = null;
       }
     };
   }, []);
+
+  function stopSpeechCapture() {
+    speechRef.current?.stop();
+    speechRef.current = null;
+    setInterimTranscript("");
+  }
 
   function cleanupRecording() {
     if (timerRef.current != null) {
@@ -68,6 +103,7 @@ function VoiceAssistContent({ elder }: { elder: ElderPublicProfile }) {
       window.clearTimeout(autoStopRef.current);
       autoStopRef.current = null;
     }
+    stopSpeechCapture();
     mediaRecorderRef.current = null;
     streamRef.current?.getTracks().forEach((track) => track.stop());
     streamRef.current = null;
@@ -118,6 +154,28 @@ function VoiceAssistContent({ elder }: { elder: ElderPublicProfile }) {
     chunksRef.current = [];
     resetBlobPreview();
     autoSubmitRef.current = false;
+    setTranscript("");
+    setInterimTranscript("");
+    setSpeechHint(null);
+    transcriptRef.current = "";
+    const canSpeech = isSpeechRecognitionSupported();
+    setSpeechSupported(canSpeech);
+
+    if (canSpeech) {
+      speechRef.current = startSpeechCapture({
+        lang: "zh-HK",
+        onText: (finalText, interimText) => {
+          setTranscript(finalText);
+          transcriptRef.current = finalText;
+          setInterimTranscript(interimText);
+        },
+        onError: () => {
+          setSpeechHint(t("speechFailed"));
+        },
+      });
+    } else {
+      setSpeechHint(t("speechUnsupported"));
+    }
 
     let recorder: MediaRecorder;
     try {
@@ -173,6 +231,7 @@ function VoiceAssistContent({ elder }: { elder: ElderPublicProfile }) {
   function stopRecording() {
     const recorder = mediaRecorderRef.current;
     if (!recorder) return;
+    stopSpeechCapture();
     if (recorder.state !== "inactive") {
       recorder.stop();
     }
@@ -190,6 +249,10 @@ function VoiceAssistContent({ elder }: { elder: ElderPublicProfile }) {
     setError(null);
     autoSubmitRef.current = false;
     resetBlobPreview();
+    setTranscript("");
+    setInterimTranscript("");
+    transcriptRef.current = "";
+    setSpeechHint(null);
     setSecondsLeft(MAX_RECORDING_SECONDS);
     setPhase("ready");
   }
@@ -223,6 +286,8 @@ function VoiceAssistContent({ elder }: { elder: ElderPublicProfile }) {
     body.append("mimeType", blob.type || picked.mimeType || "");
     body.append("extension", picked.extension);
     body.append("meetingType", meetingTypeRef.current);
+    const spoken = clipTranscript(transcriptRef.current);
+    if (spoken) body.append("transcript", spoken);
 
     try {
       const response = await fetch("/api/elders/help-requests", {
@@ -282,6 +347,9 @@ function VoiceAssistContent({ elder }: { elder: ElderPublicProfile }) {
         <section className="flex flex-1 flex-col justify-center gap-5">
           <BigText className="text-center" tone="muted">
             {t("hint")}
+          </BigText>
+          <BigText className="text-center" tone="muted">
+            {t("speechHint")}
           </BigText>
 
           <div className="rounded-2xl border-2 border-border bg-surface px-4 py-4">
@@ -362,6 +430,23 @@ function VoiceAssistContent({ elder }: { elder: ElderPublicProfile }) {
           <BigText className="text-center" tone="muted">
             {t("maxSeconds", { seconds: MAX_RECORDING_SECONDS })}
           </BigText>
+          <div className="w-full rounded-2xl border-2 border-border bg-surface px-4 py-4">
+            <BigText size="caption" tone="assist" className="mb-2 text-center">
+              {t("speechLiveTitle")}
+            </BigText>
+            <BigText className="text-center">
+              {transcript || interimTranscript
+                ? `${transcript}${interimTranscript ? ` ${interimTranscript}` : ""}`
+                : speechSupported
+                  ? t("speechListening")
+                  : t("speechUnsupported")}
+            </BigText>
+          </div>
+          {speechHint ? (
+            <BigText className="text-center" tone="muted">
+              {speechHint}
+            </BigText>
+          ) : null}
           <BigButton
             variant="emergency"
             onClick={() => {
@@ -394,6 +479,25 @@ function VoiceAssistContent({ elder }: { elder: ElderPublicProfile }) {
               {t("replay")}
             </audio>
           ) : null}
+
+          <BigField
+            id="voice-transcript"
+            label={t("speechReviewLabel")}
+            multiline
+            rows={4}
+            maxLength={MAX_TRANSCRIPT_CHARS}
+            value={transcript}
+            disabled={phase === "submitting"}
+            placeholder={t("speechReviewPlaceholder")}
+            onChange={(event) => {
+              const next = event.target.value.slice(0, MAX_TRANSCRIPT_CHARS);
+              setTranscript(next);
+              transcriptRef.current = next;
+            }}
+          />
+          <BigText className="text-center" tone="muted">
+            {t("speechReviewHint")}
+          </BigText>
 
           <div className="flex flex-col gap-3">
             <BigText size="caption" className="text-center">

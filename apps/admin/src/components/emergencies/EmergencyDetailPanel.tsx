@@ -215,6 +215,14 @@ export function EmergencyDetailPanel({ id }: EmergencyDetailPanelProps) {
             </div>
             <div>
               <dt className="text-xs font-semibold uppercase tracking-wide text-slate-500">
+                {t("fields.contactMethod")}
+              </dt>
+              <dd className="mt-1 text-sm text-slate-800">
+                {t(`contactMethod.${detail.contactMethod}`)}
+              </dd>
+            </div>
+            <div>
+              <dt className="text-xs font-semibold uppercase tracking-wide text-slate-500">
                 {t("columns.startedAt")}
               </dt>
               <dd className="mt-1 text-sm text-slate-800">

@@ -5,6 +5,7 @@ import {
   toSafeErrorCode,
 } from "@eldersafe/shared";
 import { getHelpRequestForElder } from "@/lib/elder/help-requests";
+import { canElderCancelHelpRequest } from "@/lib/elder/help-request-types";
 import { resolveElderFromRequest } from "@/lib/elder/request-auth";
 import { getElderStore } from "@/lib/elder/store";
 
@@ -61,8 +62,11 @@ export async function GET(request: Request, context: RouteContext) {
         cancelledAt: record.cancelledAt,
         elderConfirmedAt: record.elderConfirmedAt,
         awaitingElderConfirm,
-        canCancel: record.status === "pending",
+        canCancel: canElderCancelHelpRequest(record),
         canConfirm: awaitingElderConfirm,
+        transcript: record.transcript,
+        meetingType: record.meetingType,
+        meetingPlace: record.meetingPlace,
       },
       storeMode,
     });
