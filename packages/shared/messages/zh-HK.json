@@ -63,7 +63,7 @@
     "openStatus": "查看詳情",
     "backToRecords": "返回我的紀錄",
     "loadFailed": "未能載入紀錄。請再試一次。",
-    "cancelFailed": "未能取消。求助單可能已被接單。",
+    "cancelFailed": "未能取消。求助單可能已經完成。",
     "confirmFailed": "未能確認。請再試一次。",
     "alreadyConfirmed": "這張求助單已經確認過，不會再加分。",
     "ratingLabel": "為義工評分",
@@ -243,7 +243,9 @@
     "speechFailed": "未能自動轉文字。你可以在下一頁自己改文字。",
     "speechReviewLabel": "你講過的內容",
     "speechReviewPlaceholder": "如果沒有自動轉到文字，可以在這裡寫下你需要甚麼。",
-    "speechReviewHint": "請睇清楚文字。不對可以改，然後再送出。"
+    "speechReviewHint": "請睇清楚文字。不對可以改，然後再送出。",
+    "statusCancelledHint": "呢張求助單已取消。如仍需要幫助，請返回首頁再送出。",
+    "statusCompletedHint": "呢張求助單已完成。"
   },
   "Onboarding": {
     "progress": "第 {current} 步，共 {total} 步",

@@ -46,14 +46,14 @@ function VoiceAssistContent({ elder }: { elder: ElderPublicProfile }) {
   const [format, setFormat] = useState<PickedAudioFormat | null>(null);
   const [audioUrl, setAudioUrl] = useState<string | null>(null);
   const [meetingType, setMeetingType] = useState<HelpMeetingType>("home");
-  const [openRequest, setOpenRequest] = useState<HelpRequestListItem | null>(
-    null,
-  );
-  const [checkingOpen, setCheckingOpen] = useState(true);
   const [transcript, setTranscript] = useState("");
   const [interimTranscript, setInterimTranscript] = useState("");
   const [speechSupported, setSpeechSupported] = useState(false);
   const [speechHint, setSpeechHint] = useState<string | null>(null);
+  const [openRequest, setOpenRequest] = useState<HelpRequestListItem | null>(
+    null,
+  );
+  const [checkingOpen, setCheckingOpen] = useState(true);
 
   const mediaRecorderRef = useRef<MediaRecorder | null>(null);
   const streamRef = useRef<MediaStream | null>(null);
@@ -64,13 +64,17 @@ function VoiceAssistContent({ elder }: { elder: ElderPublicProfile }) {
   const autoStopRef = useRef<number | null>(null);
   const autoSubmitRef = useRef(false);
   const meetingTypeRef = useRef<HelpMeetingType>(meetingType);
-  const recordingStartedAtRef = useRef(0);
   const transcriptRef = useRef("");
   const speechRef = useRef<SpeechCaptureHandle | null>(null);
+  const recordingStartedAtRef = useRef(0);
 
   useEffect(() => {
     meetingTypeRef.current = meetingType;
   }, [meetingType]);
+
+  useEffect(() => {
+    transcriptRef.current = transcript;
+  }, [transcript]);
 
   useEffect(() => {
     let cancelled = false;
@@ -108,10 +112,6 @@ function VoiceAssistContent({ elder }: { elder: ElderPublicProfile }) {
       cancelled = true;
     };
   }, []);
-
-  useEffect(() => {
-    transcriptRef.current = transcript;
-  }, [transcript]);
 
   useEffect(() => {
     return () => {

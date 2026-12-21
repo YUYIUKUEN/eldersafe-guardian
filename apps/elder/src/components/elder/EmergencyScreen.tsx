@@ -79,15 +79,15 @@ function EmergencyContent() {
   const [error, setError] = useState<string | null>(null);
   const [ending, setEnding] = useState(false);
   const [dialOpened, setDialOpened] = useState(false);
+  const [lastDialed, setLastDialed] = useState<string | null>(null);
   const [confirmEnd, setConfirmEnd] = useState(false);
   const [creating, setCreating] = useState(false);
-  const [lastDialed, setLastDialed] = useState<string | null>(null);
 
   const cancelledRef = useRef(false);
   const firedRef = useRef(false);
   const countdownSpeechKeyRef = useRef<string | null>(null);
-  const wakeLockRef = useRef<WakeLockSentinel | null>(null);
   const contactMethodRef = useRef<ContactMethod>("police");
+  const wakeLockRef = useRef<WakeLockSentinel | null>(null);
 
   useEffect(() => {
     contactMethodRef.current = contactMethod;
@@ -158,6 +158,12 @@ function EmergencyContent() {
     };
   }, [router, t]);
 
+  const chosenNumber = numberForMethod(
+    contactMethod,
+    dialNumber,
+    familyContact,
+  );
+
   useEffect(() => {
     if (
       phase !== "countdown" &&
@@ -201,12 +207,6 @@ function EmergencyContent() {
       }
     };
   }, [phase, locale, t]);
-
-  const chosenNumber = numberForMethod(
-    contactMethod,
-    dialNumber,
-    familyContact,
-  );
 
   async function readOptionalPosition(): Promise<{
     latitude: number | null;
@@ -363,7 +363,8 @@ function EmergencyContent() {
     if (typeof navigator !== "undefined" && navigator.vibrate) {
       navigator.vibrate(0);
     }
-    router.replace("/");
+    setPhase("choose");
+    setSecondsLeft(COUNTDOWN_SECONDS);
   }
 
   async function endEmergency() {
@@ -408,7 +409,11 @@ function EmergencyContent() {
     }
   }
 
-  const callHref = chosenNumber ? `tel:${chosenNumber}` : null;
+  const policeHref = dialNumber ? `tel:${dialNumber}` : null;
+  const familyHref = familyContact?.dialNumber
+    ? `tel:${familyContact.dialNumber}`
+    : null;
+  const chosenHref = chosenNumber ? `tel:${chosenNumber}` : policeHref;
 
   if (phase === "loading") {
     return (
@@ -533,9 +538,25 @@ function EmergencyContent() {
           {error ?? t("createFailed")}
         </p>
         <BigText>{t("stillCallHint")}</BigText>
-        {callHref ? (
-          <BigButton href={callHref} variant="emergency">
-            {t("callNow", { number: chosenNumber ?? "" })}
+        {chosenHref ? (
+          <BigButton href={chosenHref} variant="emergency">
+            {contactMethod === "family"
+              ? familyContact?.name
+                ? t("callFamilyAgain", { name: familyContact.name })
+                : t("callFamilyAgainFallback")
+              : t("callNow", { number: dialNumber ?? "" })}
+          </BigButton>
+        ) : null}
+        {contactMethod === "family" && policeHref ? (
+          <BigButton href={policeHref} variant="emergencySoft">
+            {t("callPoliceAgain", { number: dialNumber ?? "999" })}
+          </BigButton>
+        ) : null}
+        {contactMethod === "police" && familyHref ? (
+          <BigButton href={familyHref} variant="assist">
+            {familyContact?.name
+              ? t("callFamilyAgain", { name: familyContact.name })
+              : t("callFamilyAgainFallback")}
           </BigButton>
         ) : null}
         <BigButton

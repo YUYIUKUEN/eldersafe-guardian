@@ -63,7 +63,7 @@
     "openStatus": "Open details",
     "backToRecords": "Back to my records",
     "loadFailed": "Could not load your records. Please try again.",
-    "cancelFailed": "Could not cancel. The request may already be accepted.",
+    "cancelFailed": "Could not cancel. The request may already be finished.",
     "confirmFailed": "Could not confirm. Please try again.",
     "alreadyConfirmed": "This request was already confirmed. No extra points.",
     "ratingLabel": "Rate the volunteer",
@@ -243,7 +243,9 @@
     "speechFailed": "Could not turn speech into text. You can edit the text on the next screen.",
     "speechReviewLabel": "What you said",
     "speechReviewPlaceholder": "If speech was not converted, write what help you need here.",
-    "speechReviewHint": "Please check the words. You can edit them before sending."
+    "speechReviewHint": "Please check the words. You can edit them before sending.",
+    "statusCancelledHint": "This request was cancelled. If you still need help, go home and send a new one.",
+    "statusCompletedHint": "This request is complete."
   },
   "Onboarding": {
     "progress": "Step {current} of {total}",
