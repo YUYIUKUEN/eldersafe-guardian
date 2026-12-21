@@ -7,10 +7,12 @@ import { useRouter } from "@/i18n/navigation";
 import { BigButton } from "@/components/ui/BigButton";
 import { BigText } from "@/components/ui/BigText";
 import { Page } from "@/components/ui/Page";
+import { ConfirmPanel } from "./ConfirmPanel";
 import { ElderSessionGate } from "./ElderSessionGate";
 import { LocationSharingPanel } from "./LocationSharingPanel";
 
 const COUNTDOWN_SECONDS = 5;
+const LOCATION_TIMEOUT_MS = 2_500;
 
 type EmergencyPayload = {
   id: string;
@@ -21,7 +23,7 @@ type EmergencyPayload = {
   endedAt: string | null;
 };
 
-type Phase = "loading" | "countdown" | "active" | "ended" | "error";
+type Phase = "loading" | "confirm" | "countdown" | "active" | "ended" | "error";
 
 function speak(text: string, locale: string) {
   if (typeof window === "undefined" || !window.speechSynthesis) return;
@@ -50,10 +52,13 @@ function EmergencyContent() {
   const [error, setError] = useState<string | null>(null);
   const [ending, setEnding] = useState(false);
   const [dialOpened, setDialOpened] = useState(false);
+  const [confirmEnd, setConfirmEnd] = useState(false);
+  const [creating, setCreating] = useState(false);
 
   const cancelledRef = useRef(false);
   const firedRef = useRef(false);
   const countdownSpeechKeyRef = useRef<string | null>(null);
+  const wakeLockRef = useRef<WakeLockSentinel | null>(null);
 
   useEffect(() => {
     cancelledRef.current = false;
@@ -95,7 +100,7 @@ function EmergencyContent() {
           return;
         }
 
-        setPhase("countdown");
+        setPhase("confirm");
         setSecondsLeft(COUNTDOWN_SECONDS);
       } catch {
         if (!ignore) {
@@ -114,6 +119,45 @@ function EmergencyContent() {
       }
     };
   }, [router, t]);
+
+  useEffect(() => {
+    if (phase !== "countdown" && phase !== "active" && phase !== "confirm") {
+      void wakeLockRef.current?.release().catch(() => undefined);
+      wakeLockRef.current = null;
+      return;
+    }
+
+    let cancelled = false;
+    async function lockScreen() {
+      try {
+        if (!navigator.wakeLock) return;
+        const sentinel = await navigator.wakeLock.request("screen");
+        if (cancelled) {
+          await sentinel.release();
+          return;
+        }
+        wakeLockRef.current = sentinel;
+      } catch {
+        // Wake lock is optional; emergency flow must continue.
+      }
+    }
+    void lockScreen();
+    return () => {
+      cancelled = true;
+      void wakeLockRef.current?.release().catch(() => undefined);
+      wakeLockRef.current = null;
+    };
+  }, [phase]);
+
+  useEffect(() => {
+    if (phase !== "confirm") return;
+    speak(t("speechConfirm"), locale);
+    return () => {
+      if (typeof window !== "undefined" && window.speechSynthesis) {
+        window.speechSynthesis.cancel();
+      }
+    };
+  }, [phase, locale, t]);
 
   useEffect(() => {
     if (phase !== "countdown") return;
@@ -163,7 +207,7 @@ function EmergencyContent() {
           navigator.geolocation.getCurrentPosition(resolve, reject, {
             enableHighAccuracy: true,
             maximumAge: 10_000,
-            timeout: 8_000,
+            timeout: LOCATION_TIMEOUT_MS,
           });
         },
       );
@@ -174,6 +218,12 @@ function EmergencyContent() {
     } catch {
       return { latitude: null, longitude: null };
     }
+  }
+
+  function openDialer(number: string | null) {
+    if (!number) return;
+    setDialOpened(true);
+    window.location.href = `tel:${number}`;
   }
 
   async function triggerEmergency() {
@@ -188,6 +238,10 @@ function EmergencyContent() {
     speak(t("speechCalling"), locale);
     vibratePulse();
 
+    // Dial immediately. GPS and the server must not delay the call.
+    openDialer(dialNumber);
+
+    setCreating(true);
     const coords = await readOptionalPosition();
     if (cancelledRef.current) return;
 
@@ -220,18 +274,15 @@ function EmergencyContent() {
       if (cancelledRef.current) return;
 
       setEmergency(payload.emergency);
-      setDialNumber(payload.dialNumber ?? null);
+      setDialNumber(payload.dialNumber ?? dialNumber);
       setPhase("active");
-
-      if (payload.dialNumber) {
-        setDialOpened(true);
-        window.location.href = `tel:${payload.dialNumber}`;
-      }
     } catch {
       if (!cancelledRef.current) {
         setError(t("createFailed"));
         setPhase("error");
       }
+    } finally {
+      setCreating(false);
     }
   }
 
@@ -280,6 +331,7 @@ function EmergencyContent() {
         current ? { ...current, status: "resolved" } : current,
       );
       setPhase("ended");
+      setConfirmEnd(false);
       speak(t("speechEnded"), locale);
     } catch {
       setError(t("endFailed"));
@@ -288,10 +340,44 @@ function EmergencyContent() {
     }
   }
 
+  const callHref = dialNumber ? `tel:${dialNumber}` : null;
+
   if (phase === "loading") {
     return (
       <Page hideLanguageSwitcher>
         <BigText tone="muted">{t("loading")}</BigText>
+      </Page>
+    );
+  }
+
+  if (phase === "confirm") {
+    return (
+      <Page backHref="/">
+        <BigText as="h1" size="title" tone="emergency" className="text-center">
+          {t("confirmTitle")}
+        </BigText>
+        <BigText className="text-center">{t("confirmBody")}</BigText>
+        <section className="flex flex-1 flex-col gap-4 pb-2">
+          <BigButton
+            variant="emergency"
+            className="min-h-[140px] whitespace-normal px-4 text-[26px] font-bold leading-snug"
+            onClick={() => {
+              firedRef.current = false;
+              cancelledRef.current = false;
+              setSecondsLeft(COUNTDOWN_SECONDS);
+              setPhase("countdown");
+            }}
+          >
+            {t("confirmYes")}
+          </BigButton>
+          <BigButton
+            variant="neutral"
+            className="min-h-[140px] whitespace-normal px-4 text-[26px] font-bold leading-snug"
+            onClick={() => router.replace("/")}
+          >
+            {t("confirmNo")}
+          </BigButton>
+        </section>
       </Page>
     );
   }
@@ -310,7 +396,7 @@ function EmergencyContent() {
           >
             {secondsLeft}
           </p>
-          <p className="max-w-[20ch] text-[24px] font-bold leading-snug">
+          <p className="px-2 text-[24px] font-bold leading-snug">
             {t("countdownHint")}
           </p>
         </div>
@@ -331,7 +417,25 @@ function EmergencyContent() {
         <p role="alert" className="text-[22px] font-bold text-emergency">
           {error ?? t("createFailed")}
         </p>
-        <BigButton href="/" variant="assist">
+        <BigText>{t("stillCallHint")}</BigText>
+        {callHref ? (
+          <BigButton href={callHref} variant="emergency">
+            {t("callNow", { number: dialNumber ?? "" })}
+          </BigButton>
+        ) : null}
+        <BigButton
+          variant="assist"
+          disabled={creating}
+          onClick={() => {
+            firedRef.current = true;
+            cancelledRef.current = false;
+            setError(null);
+            void triggerEmergency();
+          }}
+        >
+          {creating ? t("retrying") : t("retryCreate")}
+        </BigButton>
+        <BigButton href="/" variant="neutral">
           {t("backHome")}
         </BigButton>
       </Page>
@@ -358,6 +462,12 @@ function EmergencyContent() {
         </BigText>
       ) : null}
 
+      {isActive && callHref ? (
+        <BigButton href={callHref} variant="emergency">
+          {t("callNow", { number: dialNumber ?? "" })}
+        </BigButton>
+      ) : null}
+
       {emergency ? (
         <LocationSharingPanel
           emergencyId={emergency.id}
@@ -372,14 +482,27 @@ function EmergencyContent() {
       ) : null}
 
       {isActive ? (
-        <BigButton
-          variant="assist"
-          className="min-h-[110px] text-[28px]"
-          disabled={ending}
-          onClick={() => void endEmergency()}
-        >
-          {ending ? t("ending") : t("imSafe")}
-        </BigButton>
+        confirmEnd ? (
+          <ConfirmPanel
+            title={t("confirmSafeTitle")}
+            body={t("confirmSafeBody")}
+            confirmLabel={ending ? t("ending") : t("confirmSafeYes")}
+            cancelLabel={t("confirmSafeNo")}
+            confirmVariant="assist"
+            busy={ending}
+            onConfirm={() => void endEmergency()}
+            onCancel={() => setConfirmEnd(false)}
+          />
+        ) : (
+          <BigButton
+            variant="assist"
+            className="min-h-[110px] text-[28px]"
+            disabled={ending}
+            onClick={() => setConfirmEnd(true)}
+          >
+            {t("imSafe")}
+          </BigButton>
+        )
       ) : (
         <BigButton href="/" variant="assist">
           {t("backHome")}

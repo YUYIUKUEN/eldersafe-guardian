@@ -1,7 +1,9 @@
 "use client";
 
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import { useEffect, useState } from "react";
+import { buildHkTelHref } from "@eldersafe/shared";
+import { BigButton } from "@/components/ui/BigButton";
 import { BigText } from "@/components/ui/BigText";
 import { Page } from "@/components/ui/Page";
 import {
@@ -21,12 +23,27 @@ type TrackPayload = {
     name: string;
     age: number;
     address: string;
+    phone?: string;
+    emergencyContactName?: string;
+    emergencyContactPhone?: string;
   };
   locations: TrackLocationPoint[];
 };
 
+function formatWhen(iso: string, locale: string): string {
+  try {
+    return new Intl.DateTimeFormat(locale === "zh-HK" ? "zh-HK" : "en-HK", {
+      dateStyle: "medium",
+      timeStyle: "medium",
+    }).format(new Date(iso));
+  } catch {
+    return iso;
+  }
+}
+
 export function PoliceTrackScreen({ token }: { token: string }) {
   const t = useTranslations("PoliceTrack");
+  const locale = useLocale();
   const [payload, setPayload] = useState<TrackPayload | null>(null);
   const [error, setError] = useState<string | null>(null);
 
@@ -66,6 +83,17 @@ export function PoliceTrackScreen({ token }: { token: string }) {
     };
   }, [token, t]);
 
+  const lastLocation = payload?.locations.at(-1) ?? null;
+  const elderTel = payload?.elder.phone
+    ? buildHkTelHref(payload.elder.phone)
+    : null;
+  const familyTel = payload?.elder.emergencyContactPhone
+    ? buildHkTelHref(payload.elder.emergencyContactPhone)
+    : null;
+  const mapsHref = lastLocation
+    ? `https://www.google.com/maps?q=${lastLocation.latitude},${lastLocation.longitude}`
+    : null;
+
   return (
     <Page hideLanguageSwitcher>
       <BigText as="h1" size="title" tone="emergency" className="text-center">
@@ -94,10 +122,55 @@ export function PoliceTrackScreen({ token }: { token: string }) {
             </BigText>
             <BigText size="caption">{t("address")}</BigText>
             <BigText>{payload.elder.address}</BigText>
+            {payload.elder.phone ? (
+              <>
+                <BigText size="caption">{t("phone")}</BigText>
+                <BigText>{payload.elder.phone}</BigText>
+              </>
+            ) : null}
+            {payload.elder.emergencyContactName ? (
+              <>
+                <BigText size="caption">{t("emergencyContact")}</BigText>
+                <BigText>
+                  {payload.elder.emergencyContactName}
+                  {payload.elder.emergencyContactPhone
+                    ? ` · ${payload.elder.emergencyContactPhone}`
+                    : ""}
+                </BigText>
+              </>
+            ) : null}
             <BigText tone="muted">
               {t(`status.${payload.emergency.status}`)}
             </BigText>
+            <BigText tone="muted">
+              {t("startedAt", {
+                when: formatWhen(payload.emergency.startedAt, locale),
+              })}
+            </BigText>
+            {lastLocation ? (
+              <BigText tone="muted">
+                {t("lastLocationAt", {
+                  when: formatWhen(lastLocation.recordedAt, locale),
+                })}
+              </BigText>
+            ) : null}
           </div>
+
+          {elderTel ? (
+            <BigButton href={elderTel} variant="emergency">
+              {t("callElder")}
+            </BigButton>
+          ) : null}
+          {familyTel ? (
+            <BigButton href={familyTel} variant="assist">
+              {t("callFamily")}
+            </BigButton>
+          ) : null}
+          {mapsHref ? (
+            <BigButton href={mapsHref} variant="neutral">
+              {t("openMaps")}
+            </BigButton>
+          ) : null}
 
           <PoliceTrackMap
             locations={payload.locations}

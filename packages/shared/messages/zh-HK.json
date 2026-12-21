@@ -10,7 +10,8 @@
     "healthFail": "資料庫連線失敗",
     "healthChecking": "檢查中…",
     "mapLiveLocation": "即時位置地圖",
-    "mapLocationTrail": "位置軌跡地圖"
+    "mapLocationTrail": "位置軌跡地圖",
+    "offlineBanner": "而家沒有網絡。請檢查 Wi-Fi 或流動數據後再試。"
   },
   "Elder": {
     "title": "長者安心守護",
@@ -21,7 +22,7 @@
     "homeReady": "你的資料已準備好。有需要時可按下面按鈕修改。",
     "editProfile": "修改我的資料",
     "checkingDevice": "正在檢查此手機…",
-    "sessionCheckFailed": "未能確認此手機的登入狀態。請再試一次，或重新輸入資料。",
+    "sessionCheckFailed": "網絡可能不穩。你的資料仍保存在這部手機，請再試一次。不要隨便重新登記。",
     "startOnboarding": "開始輸入我的資料",
     "continueOnboarding": "繼續輸入資料",
     "emergencyHelp": "緊急求助（跌倒、受傷）",
@@ -32,7 +33,21 @@
     "assistTitle": "搵人幫手",
     "assistBody": "錄一段短語音，請人陪伴或協助。",
     "recordsTitle": "我的求助紀錄",
-    "recordsBody": "查看你的求助單狀態。"
+    "recordsBody": "查看你的求助單狀態。",
+    "sessionCheckFailedTitle": "未能確認此手機",
+    "retrySession": "再試一次",
+    "newPhoneStartAgain": "這是新手機，重新輸入資料",
+    "resetDeviceWarning": "重新輸入會在這部手機建立新帳戶。舊求助紀錄可能無法在這部手機打開。",
+    "confirmResetDevice": "確定重新輸入資料",
+    "keepMyDetails": "保留原本資料",
+    "offlineBanner": "而家沒有網絡。緊急時請直接用電話撥號。其他功能要等網絡恢復。",
+    "activeEmergencyTitle": "緊急求助仍在進行",
+    "activeEmergencyBody": "請打開緊急畫面，保持位置分享，並在安全後才結束。",
+    "openEmergency": "打開緊急求助畫面",
+    "openHelpPending": "你已有一張求助單，正在等候義工。",
+    "openHelpStatus": "查看這張求助單",
+    "callFamily": "致電家人：{name}",
+    "emergencyStillActiveTap": "緊急求助仍在進行。再按紅色掣會返回緊急畫面。"
   },
   "HelpRecords": {
     "title": "我的求助紀錄",
@@ -63,12 +78,18 @@
       "volunteerDone": "義工 {name} 已完成，請確認",
       "completed": "已完成",
       "cancelled": "已取消"
-    }
+    },
+    "retryLoad": "重新載入紀錄",
+    "confirmCancelTitle": "確定取消這張求助單？",
+    "confirmCancelBody": "取消後，義工就不會再看到這張單。如果仍需要幫助，請不要取消。",
+    "confirmCancelYes": "確定取消",
+    "confirmCancelNo": "不要取消",
+    "callVolunteer": "致電義工 {name}"
   },
   "Emergency": {
     "tapHint": "按一下後會再問你一次，避免誤觸。",
     "confirmTitle": "你是否真的需要緊急求助？",
-    "confirmBody": "如果確定，下一步會開始倒數並準備撥號。",
+    "confirmBody": "如果確定，下一步會開始倒數，然後準備撥號。",
     "confirmYes": "確定，開始倒數",
     "confirmNo": "不是，返回",
     "speechConfirm": "你是否真的需要緊急求助？",
@@ -89,7 +110,15 @@
     "speechStart": "緊急求助。五秒後會撥打 {number}。如果按錯，請按取消。",
     "speechCountdown": "{seconds}",
     "speechCalling": "正在撥號。請按手機上的通話鍵。",
-    "speechEnded": "緊急求助已結束。你已標記為安全。"
+    "speechEnded": "緊急求助已結束。你已標記為安全。",
+    "stillCallHint": "即使系統暫時未能記錄，你仍應立即撥出求助電話。",
+    "callNow": "立即撥打 {number}",
+    "retryCreate": "再試一次通知系統",
+    "retrying": "正在再試…",
+    "confirmSafeTitle": "你是否已經安全？",
+    "confirmSafeBody": "結束後會停止緊急位置分享。如果仍需要幫助，請按「仍未安全」。",
+    "confirmSafeYes": "是，我已安全",
+    "confirmSafeNo": "仍未安全"
   },
   "PoliceTrack": {
     "title": "緊急位置",
@@ -105,7 +134,14 @@
       "active": "緊急事件進行中",
       "resolved": "已標記安全",
       "cancelled": "已取消"
-    }
+    },
+    "phone": "長者電話",
+    "emergencyContact": "緊急聯絡人",
+    "callElder": "致電長者",
+    "callFamily": "致電緊急聯絡人",
+    "openMaps": "用地圖打開最新位置",
+    "startedAt": "開始時間：{when}",
+    "lastLocationAt": "最新位置時間：{when}"
   },
   "LocationShare": {
     "sharingTitle": "位置分享中",
@@ -169,7 +205,15 @@
       "accepted": "已接單",
       "completed": "已完成",
       "cancelled": "已取消"
-    }
+    },
+    "pauseReplay": "暫停重聽",
+    "replayFailed": "未能播放。請再按一次。",
+    "tooShort": "錄音太短。請再按一次，清楚講你需要甚麼幫助。",
+    "checkingOpen": "正在查看你是否已有求助單…",
+    "alreadyOpenTitle": "你已有一張未完成的求助單",
+    "alreadyOpenBody": "請先查看現有求助單。完成或取消後，才可以再錄一段新的。",
+    "openExisting": "查看現有求助單",
+    "waitingHint": "請稍等。義工接單後，這裡會顯示義工姓名。"
   },
   "Onboarding": {
     "progress": "第 {current} 步，共 {total} 步",
@@ -230,7 +274,13 @@
       "language": {
         "language_invalid": "語言設定無效。請重新選擇語言後再試。"
       }
-    }
+    },
+    "introTitle": "歡迎使用長者安心守護",
+    "introBody": "這個程式幫你在需要時找人協助，或在緊急時求助。下一步會請你輸入姓名、電話和住址。",
+    "introFamily": "如果打字不方便，可以由家人在旁協助輸入。資料只用作安全聯絡。",
+    "introButtons": "完成後，首頁會有紅色緊急求助，和藍色搵人幫手。",
+    "introStart": "開始輸入資料",
+    "phoneHint": "請輸入 8 位香港電話，例如 91234567。"
   },
   "Profile": {
     "title": "修改我的資料",
@@ -239,7 +289,8 @@
     "save": "儲存",
     "saving": "正在儲存…",
     "saved": "已儲存。",
-    "saveFailed": "未能儲存。請檢查紅色提示後再試。"
+    "saveFailed": "未能儲存。請檢查紅色提示後再試。",
+    "backHome": "返回首頁"
   },
   "DesignTest": {
     "title": "設計系統測試",
@@ -465,7 +516,9 @@
       "activityBody": "查看義工與長者活躍程度。",
       "leaderboardTitle": "排行榜與證書",
       "leaderboardBody": "管理每月排行榜及 Top 3 PDF 證書。"
-    }
+    },
+    "openMenu": "打開選單",
+    "closeMenu": "關閉選單"
   },
   "AdminAuth": {
     "loginTitle": "管理員登入",
@@ -538,7 +591,8 @@
     "viewEmergencies": "查看緊急事件",
     "dismissAlert": "關閉提示",
     "enableDesktopNotify": "啟用桌面提示",
-    "desktopNotifyBody": "允許瀏覽器通知，有新緊急事件時會收到提示。"
+    "desktopNotifyBody": "允許瀏覽器通知，有新緊急事件時會收到提示。",
+    "openList": "打開相關列表"
   },
   "AdminLeaderboard": {
     "title": "排行榜與證書",
@@ -1049,7 +1103,8 @@
       "accepted": "我已接單",
       "awaiting_elder": "等待長者確認",
       "completed": "已完成"
-    }
+    },
+    "waitingMinutes": "已等候 {minutes} 分鐘"
   },
   "VolunteerHelpDetail": {
     "title": "求助詳情",
@@ -1098,7 +1153,11 @@
     "markerVolunteer": "你的位置",
     "legendLive": "即時位置",
     "legendAddress": "住址",
-    "legendVolunteer": "我"
+    "legendVolunteer": "我",
+    "confirmAcceptTitle": "確定接這張單？",
+    "confirmAcceptBody": "請確認你已聽錄音、知道見面地點，並且可以前往。接單後請盡快聯絡長者。",
+    "confirmAcceptYes": "確定接單",
+    "confirmAcceptNo": "先不要接"
   },
   "VolunteerRecords": {
     "title": "我的紀錄",

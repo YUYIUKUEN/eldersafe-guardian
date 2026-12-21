@@ -42,6 +42,8 @@ Next.js 16 預設會攔截來自 tunnel 網域對 `/_next` 開發資源嘅請求
 
 ```ts
 allowedDevOrigins: [
+  "127.0.0.1",
+  "localhost",
   "*.ngrok-free.app",
   "*.ngrok-free.dev",
   "*.ngrok.app",

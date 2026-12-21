@@ -113,6 +113,7 @@ export function OnboardingWizard() {
   const [issues, setIssues] = useState<ElderValidationIssue[]>([]);
   const [submitError, setSubmitError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
+  const [showIntro, setShowIntro] = useState(true);
 
   useEffect(() => {
     const draft = readDraft();
@@ -120,6 +121,7 @@ export function OnboardingWizard() {
       if (draft) {
         setStepIndex(draft.stepIndex);
         setForm(draft.form);
+        setShowIntro(false);
       }
       setHydrated(true);
     });
@@ -277,8 +279,39 @@ export function OnboardingWizard() {
     );
   }
 
+  if (showIntro) {
+    return (
+      <div className="flex flex-1 flex-col gap-5 px-4 pb-10 pt-4">
+        <BigText as="h1" size="title" tone="brand" className="text-center">
+          {t("introTitle")}
+        </BigText>
+        <BigText>{t("introBody")}</BigText>
+        <BigText>{t("introFamily")}</BigText>
+        <BigText tone="muted">{t("introButtons")}</BigText>
+        <div className="mt-auto pt-4">
+          <BigButton variant="assist" onClick={() => setShowIntro(false)}>
+            {t("introStart")}
+          </BigButton>
+        </div>
+      </div>
+    );
+  }
+
   return (
-    <div className="flex flex-1 flex-col gap-5 px-4 pb-10 pt-4">
+    <div
+      className="flex flex-1 flex-col gap-5 px-4 pb-10 pt-4"
+      onKeyDown={(event) => {
+        if (event.key !== "Enter" || event.shiftKey) return;
+        const target = event.target as HTMLElement;
+        if (target.tagName === "TEXTAREA") return;
+        event.preventDefault();
+        if (isLast) {
+          void submit();
+        } else {
+          goNext();
+        }
+      }}
+    >
       <header className="flex flex-col gap-3">
         {!isFirst ? (
           <BigButton variant="neutral" onClick={goBack}>
@@ -314,15 +347,18 @@ export function OnboardingWizard() {
       ) : null}
 
       {step === "phone" ? (
-        <BigField
-          id="elder-phone"
-          label={t("fields.phone")}
-          value={form.phone}
-          inputMode="tel"
-          autoComplete="tel"
-          onChange={(event) => updateField("phone", event.target.value)}
-          error={messageFor(stepIssue)}
-        />
+        <>
+          <BigField
+            id="elder-phone"
+            label={t("fields.phone")}
+            value={form.phone}
+            inputMode="tel"
+            autoComplete="tel"
+            onChange={(event) => updateField("phone", event.target.value)}
+            error={messageFor(stepIssue)}
+          />
+          <BigText tone="muted">{t("phoneHint")}</BigText>
+        </>
       ) : null}
 
       {step === "address" ? (

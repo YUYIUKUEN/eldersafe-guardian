@@ -184,6 +184,11 @@ export function ProfileEditor({ elder }: { elder: ElderPublicProfile }) {
       >
         {saving ? t("saving") : t("save")}
       </BigButton>
+      {saved ? (
+        <BigButton href="/" variant="neutral">
+          {t("backHome")}
+        </BigButton>
+      ) : null}
     </Page>
   );
 }

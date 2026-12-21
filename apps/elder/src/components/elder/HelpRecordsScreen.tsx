@@ -10,6 +10,7 @@ import { BigButton } from "@/components/ui/BigButton";
 import { BigText } from "@/components/ui/BigText";
 import { Page } from "@/components/ui/Page";
 import { ConfirmCompletePanel } from "./ConfirmCompletePanel";
+import { ConfirmPanel } from "./ConfirmPanel";
 import { ElderSessionGate } from "./ElderSessionGate";
 
 function statusTone(item: HelpRequestListItem): {
@@ -76,6 +77,7 @@ function HelpRecordsContent() {
   const [items, setItems] = useState<HelpRequestListItem[] | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [busyId, setBusyId] = useState<string | null>(null);
+  const [confirmCancelId, setConfirmCancelId] = useState<string | null>(null);
 
   useEffect(() => {
     const deviceKey = readDeviceKey();
@@ -191,9 +193,25 @@ function HelpRecordsContent() {
       ) : null}
 
       {error ? (
-        <p role="alert" className="text-[22px] font-bold text-emergency">
-          {error}
-        </p>
+        <>
+          <p role="alert" className="text-[22px] font-bold text-emergency">
+            {error}
+          </p>
+          <BigButton
+            variant="assist"
+            onClick={() => {
+              const deviceKey = readDeviceKey();
+              if (!deviceKey) {
+                router.replace("/onboarding");
+                return;
+              }
+              setError(null);
+              void reloadList(deviceKey).catch(() => setError(t("loadFailed")));
+            }}
+          >
+            {t("retryLoad")}
+          </BigButton>
+        </>
       ) : null}
 
       {items && items.length === 0 ? (
@@ -240,13 +258,25 @@ function HelpRecordsContent() {
                 ) : null}
 
                 {item.canCancel ? (
-                  <BigButton
-                    variant="emergencySoft"
-                    disabled={busy}
-                    onClick={() => void cancelRequest(item.id)}
-                  >
-                    {busy ? t("cancelling") : t("cancelRequest")}
-                  </BigButton>
+                  confirmCancelId === item.id ? (
+                    <ConfirmPanel
+                      title={t("confirmCancelTitle")}
+                      body={t("confirmCancelBody")}
+                      confirmLabel={busy ? t("cancelling") : t("confirmCancelYes")}
+                      cancelLabel={t("confirmCancelNo")}
+                      busy={busy}
+                      onConfirm={() => void cancelRequest(item.id)}
+                      onCancel={() => setConfirmCancelId(null)}
+                    />
+                  ) : (
+                    <BigButton
+                      variant="emergencySoft"
+                      disabled={busy}
+                      onClick={() => setConfirmCancelId(item.id)}
+                    >
+                      {t("cancelRequest")}
+                    </BigButton>
+                  )
                 ) : null}
 
                 <BigButton

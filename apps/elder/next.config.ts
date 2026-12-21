@@ -10,6 +10,8 @@ const nextConfig: NextConfig = {
   // Phone / tunnel testing (ngrok etc.): Next.js 16 blocks cross-origin
   // /_next dev assets unless the tunnel host is allowlisted.
   allowedDevOrigins: [
+    "127.0.0.1",
+    "localhost",
     "*.ngrok-free.app",
     "*.ngrok-free.dev",
     "*.ngrok.app",
