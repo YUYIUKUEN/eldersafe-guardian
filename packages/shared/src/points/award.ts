@@ -1,6 +1,6 @@
 import { calculatePointsAward, type PointsBreakdown } from "./calculate";
 import { createSupabaseServiceClient } from "../supabase/service";
-import { tryGetSupabaseAnonConfig, tryGetSupabaseServiceRoleKey } from "../supabase/env";
+import { hasSupabaseConfig } from "../supabase/env";
 
 export type AwardPointsInput = {
   helpRequestId: string;
@@ -43,10 +43,6 @@ function getMemoryPointsState(): MemoryPointsState {
     g[key] = { byHelpRequestId: new Map() };
   }
   return g[key];
-}
-
-function hasSupabaseConfig(): boolean {
-  return Boolean(tryGetSupabaseAnonConfig() && tryGetSupabaseServiceRoleKey());
 }
 
 /**

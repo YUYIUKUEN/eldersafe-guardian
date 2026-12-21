@@ -1,5 +1,6 @@
 import {
   AdminActivityAction,
+  writeActivityLog,
   isValidYearMonth,
   jsonSafeError,
   readJsonBody,
@@ -37,12 +38,12 @@ export async function POST(request: Request) {
       },
     );
 
-    await auth.ctx.service.from("activity_logs").insert({
-      actor_type: "admin",
-      actor_id: auth.ctx.user.id,
+    await writeActivityLog(auth.ctx.service, {
+      actorType: "admin",
+      actorId: auth.ctx.user.id,
       action: AdminActivityAction.leaderboardSettle,
-      target_type: "leaderboard_settlement",
-      target_id: yearMonth,
+      targetType: "leaderboard_settlement",
+      targetId: yearMonth,
       metadata: {
         yearMonth,
         podium: result.settlement.podium,

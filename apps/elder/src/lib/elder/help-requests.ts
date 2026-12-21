@@ -2,9 +2,8 @@ import { randomUUID } from "node:crypto";
 import {
   confirmHelpRequestWithPoints,
   createSupabaseServiceClient,
+  hasSupabaseConfig,
   normalizeElderRating,
-  tryGetSupabaseAnonConfig,
-  tryGetSupabaseServiceRoleKey,
   type AwardPointsResult,
   type HelpMeetingType,
 } from "@eldersafe/shared";
@@ -84,10 +83,6 @@ export function subscribeMemoryHelpRequests(listener: () => void): () => void {
   return () => {
     state.listeners.delete(listener);
   };
-}
-
-function hasSupabaseConfig(): boolean {
-  return Boolean(tryGetSupabaseAnonConfig() && tryGetSupabaseServiceRoleKey());
 }
 
 function toListItem(record: HelpRequestRecord): HelpRequestListItem {

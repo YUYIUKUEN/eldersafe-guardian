@@ -5,6 +5,7 @@ export {
   tryGetSupabaseAnonConfig,
   getSupabaseServiceRoleKey,
   tryGetSupabaseServiceRoleKey,
+  hasSupabaseConfig,
   getTestEmergencyNumber,
   isEmergencyTestMode,
   getEmergencyDialNumber,
@@ -42,7 +43,11 @@ export {
   createSupabaseServerClient,
   type CookieAdapter,
 } from "./supabase/server";
-export { createSupabaseServiceClient } from "./supabase/service";
+export {
+  createSupabaseServiceClient,
+  tryCreateSupabaseServiceClient,
+} from "./supabase/service";
+export { writeActivityLog } from "./activity/write";
 export { createSupabaseProxyClient } from "./supabase/proxy";
 
 export type {

@@ -78,7 +78,9 @@ async function staticChecks() {
 
   let missingLog = 0;
   for (const { text } of mutationRoutes) {
-    if (!text.includes("activity_logs")) missingLog += 1;
+    if (!text.includes("activity_logs") && !text.includes("writeActivityLog")) {
+      missingLog += 1;
+    }
   }
   check(
     "static.mutations.write-activity-logs",

@@ -1,5 +1,6 @@
 import {
   AdminActivityAction,
+  writeActivityLog,
   isUuid,
   jsonSafeError,
   toSafeErrorCode,
@@ -39,12 +40,12 @@ export async function GET(_request: Request, context: RouteContext) {
       data.file_path as string,
     );
 
-    await auth.ctx.service.from("activity_logs").insert({
-      actor_type: "admin",
-      actor_id: auth.ctx.user.id,
+    await writeActivityLog(auth.ctx.service, {
+      actorType: "admin",
+      actorId: auth.ctx.user.id,
       action: AdminActivityAction.certificateDownload,
-      target_type: "certificate",
-      target_id: id,
+      targetType: "certificate",
+      targetId: id,
       metadata: {
         yearMonth: data.year_month,
         rank: data.rank,

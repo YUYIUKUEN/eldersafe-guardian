@@ -4,6 +4,7 @@ import {
   createSupabaseServiceClient,
   loadAccessContext,
   VolunteerActivityAction,
+  writeActivityLog,
   isUuid,
   jsonSafeError,
   toSafeErrorCode,
@@ -63,12 +64,12 @@ export async function GET(_request: Request, context: RouteContext) {
       throw new Error(signedError?.message ?? "signed_url_failed");
     }
 
-    await supabase.from("activity_logs").insert({
-      actor_type: "volunteer",
-      actor_id: user.id,
+    await writeActivityLog(supabase, {
+      actorType: "volunteer",
+      actorId: user.id,
       action: VolunteerActivityAction.certificateDownload,
-      target_type: "certificate",
-      target_id: id,
+      targetType: "certificate",
+      targetId: id,
       metadata: {
         yearMonth: data.year_month,
         rank: data.rank,

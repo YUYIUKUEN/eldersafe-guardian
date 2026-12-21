@@ -1,5 +1,6 @@
 import {
   AdminActivityAction,
+  writeActivityLog,
   isUuid,
   jsonSafeError,
   readJsonBody,
@@ -67,14 +68,14 @@ export async function POST(request: Request, context: RouteContext) {
     return jsonSafeError(updateError, "update_failed", 500);
   }
 
-  await auth.ctx.supabase.from("activity_logs").insert({
-    actor_type: "admin",
-    actor_id: auth.ctx.user.id,
+  await writeActivityLog(auth.ctx.supabase, {
+    actorType: "admin",
+    actorId: auth.ctx.user.id,
     action: disable
       ? AdminActivityAction.elderDisable
       : AdminActivityAction.elderReactivate,
-    target_type: "elder",
-    target_id: id,
+    targetType: "elder",
+    targetId: id,
     metadata: {
       from: existing.is_disabled ? "disabled" : "active",
       to: disable ? "disabled" : "active",

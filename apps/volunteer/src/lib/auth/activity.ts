@@ -1,6 +1,6 @@
 "use client";
 
-import { VolunteerActivityAction } from "@eldersafe/shared";
+import { VolunteerActivityAction, writeActivityLog } from "@eldersafe/shared";
 import { createClient } from "@/lib/supabase/browser";
 
 export async function logVolunteerActivity(input: {
@@ -10,12 +10,12 @@ export async function logVolunteerActivity(input: {
 }) {
   try {
     const supabase = createClient();
-    await supabase.from("activity_logs").insert({
-      actor_type: "volunteer",
-      actor_id: input.userId,
+    await writeActivityLog(supabase, {
+      actorType: "volunteer",
+      actorId: input.userId,
       action: input.action,
-      target_type: "volunteer",
-      target_id: input.userId,
+      targetType: "volunteer",
+      targetId: input.userId,
       metadata: input.metadata ?? null,
     });
   } catch {

@@ -1,5 +1,6 @@
 import {
   AdminActivityAction,
+  writeActivityLog,
   validateVolunteerProfileInput,
   isUuid,
   jsonSafeError,
@@ -111,12 +112,12 @@ export async function PATCH(request: Request, context: RouteContext) {
     .update({ display_name: input.name })
     .eq("id", id);
 
-  await auth.ctx.supabase.from("activity_logs").insert({
-    actor_type: "admin",
-    actor_id: auth.ctx.user.id,
+  await writeActivityLog(auth.ctx.supabase, {
+    actorType: "admin",
+    actorId: auth.ctx.user.id,
     action: AdminActivityAction.volunteerUpdate,
-    target_type: "volunteer",
-    target_id: id,
+    targetType: "volunteer",
+    targetId: id,
     metadata: { before, after },
   });
 

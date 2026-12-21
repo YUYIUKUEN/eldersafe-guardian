@@ -66,6 +66,11 @@ export function tryGetSupabaseServiceRoleKey(): string | null {
   return readOptionalServer("SUPABASE_SERVICE_ROLE_KEY");
 }
 
+/** True when both public anon config and the server service-role key are present. */
+export function hasSupabaseConfig(): boolean {
+  return Boolean(tryGetSupabaseAnonConfig() && tryGetSupabaseServiceRoleKey());
+}
+
 /** Fallback used when TEST_EMERGENCY_NUMBER is unset in test mode. */
 const DEFAULT_TEST_EMERGENCY_NUMBER = "+85290000000";
 

@@ -2,8 +2,7 @@ import { randomBytes, randomUUID } from "node:crypto";
 import {
   createSupabaseServiceClient,
   decodeEmergencyContact,
-  tryGetSupabaseAnonConfig,
-  tryGetSupabaseServiceRoleKey,
+  hasSupabaseConfig,
 } from "@eldersafe/shared";
 
 export type EmergencyStatus = "active" | "resolved" | "cancelled";
@@ -106,10 +105,6 @@ function getMemoryEmergencyState(): MemoryEmergencyState {
     };
   }
   return g[key];
-}
-
-function hasSupabaseConfig(): boolean {
-  return Boolean(tryGetSupabaseAnonConfig() && tryGetSupabaseServiceRoleKey());
 }
 
 export function generatePoliceShareToken(): string {
