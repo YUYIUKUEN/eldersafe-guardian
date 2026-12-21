@@ -15,6 +15,7 @@ export type EmergencyListItem = {
   endedAt: string | null;
   latitude: number | null;
   longitude: number | null;
+  contactMethod: "police" | "family";
 };
 
 export type EmergencyLocationPoint = {
@@ -50,6 +51,7 @@ type EmergencyRow = {
   latitude: number | null;
   longitude: number | null;
   police_share_token: string;
+  contact_method?: string | null;
   elders:
     | { name: string; phone?: string; address?: string; age?: number }
     | { name: string; phone?: string; address?: string; age?: number }[]
@@ -73,6 +75,7 @@ function mapListItem(row: EmergencyRow): EmergencyListItem {
     endedAt: row.ended_at,
     latitude: row.latitude,
     longitude: row.longitude,
+    contactMethod: row.contact_method === "family" ? "family" : "police",
   };
 }
 
@@ -93,7 +96,7 @@ export async function listEmergencies(
   let query = supabase
     .from("emergencies")
     .select(
-      "id, status, elder_id, started_at, ended_at, latitude, longitude, police_share_token, elders(name)",
+      "id, status, elder_id, started_at, ended_at, latitude, longitude, police_share_token, contact_method, elders(name)",
       { count: "exact" },
     )
     .order("status", { ascending: true })
@@ -131,7 +134,7 @@ export async function getEmergencyDetail(
   const { data, error } = await supabase
     .from("emergencies")
     .select(
-      "id, status, elder_id, started_at, ended_at, latitude, longitude, police_share_token, elders(name, phone, address, age)",
+      "id, status, elder_id, started_at, ended_at, latitude, longitude, police_share_token, contact_method, elders(name, phone, address, age)",
     )
     .eq("id", id)
     .maybeSingle();

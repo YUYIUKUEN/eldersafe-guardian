@@ -11,6 +11,7 @@ import type {
   HelpRequestListItem,
   HelpRequestStatus,
 } from "./help-request-types";
+import { canElderCancelHelpRequest } from "./help-request-types";
 
 export type { HelpRequestListItem, HelpRequestStatus } from "./help-request-types";
 
@@ -31,6 +32,7 @@ export type HelpRequestRecord = {
   completedAt: string | null;
   cancelledAt: string | null;
   elderConfirmedAt: string | null;
+  transcript: string | null;
 };
 
 export type CreateHelpRequestInput = {
@@ -40,7 +42,11 @@ export type CreateHelpRequestInput = {
   extension: string;
   meetingType: HelpMeetingType;
   meetingPlace: string;
+  transcript: string | null;
 };
+
+const HELP_REQUEST_SELECT =
+  "id, elder_id, audio_path, transcript, status, latitude, longitude, meeting_type, meeting_place, volunteer_id, created_at, accepted_at, completed_at, cancelled_at, elder_confirmed_at";
 
 const VOICE_BUCKET = "voice-recordings";
 
@@ -105,8 +111,9 @@ function toListItem(record: HelpRequestRecord): HelpRequestListItem {
     cancelledAt: record.cancelledAt,
     elderConfirmedAt: record.elderConfirmedAt,
     awaitingElderConfirm,
-    canCancel: record.status === "pending",
+    canCancel: canElderCancelHelpRequest(record),
     canConfirm: awaitingElderConfirm,
+    transcript: record.transcript,
   };
 }
 
@@ -314,6 +321,7 @@ async function createWithMemory(
     meetingPlace: input.meetingPlace,
     createdAt: new Date().toISOString(),
     ...emptyTimestamps(),
+    transcript: input.transcript,
   };
   state.requests.set(id, record);
   notifyMemoryListeners();
@@ -349,12 +357,11 @@ async function createWithSupabase(
       status: "pending",
       meeting_type: input.meetingType,
       meeting_place: input.meetingPlace,
+      transcript: input.transcript,
       latitude: null,
       longitude: null,
     })
-    .select(
-      "id, elder_id, audio_path, status, latitude, longitude, meeting_type, meeting_place, volunteer_id, created_at, accepted_at, completed_at, cancelled_at, elder_confirmed_at",
-    )
+    .select(HELP_REQUEST_SELECT)
     .single();
 
   if (error || !data) {
@@ -372,7 +379,7 @@ async function listWithSupabase(elderId: string): Promise<HelpRequestRecord[]> {
   const { data, error } = await supabase
     .from("help_requests")
     .select(
-      "id, elder_id, audio_path, status, latitude, longitude, meeting_type, meeting_place, volunteer_id, created_at, accepted_at, completed_at, cancelled_at, elder_confirmed_at, volunteers(name, phone)",
+      `${HELP_REQUEST_SELECT}, volunteers(name, phone)`,
     )
     .eq("elder_id", elderId)
     .order("created_at", { ascending: false });
@@ -392,7 +399,7 @@ async function getOneWithSupabase(
   const { data, error } = await supabase
     .from("help_requests")
     .select(
-      "id, elder_id, audio_path, status, latitude, longitude, meeting_type, meeting_place, volunteer_id, created_at, accepted_at, completed_at, cancelled_at, elder_confirmed_at, volunteers(name, phone)",
+      `${HELP_REQUEST_SELECT}, volunteers(name, phone)`,
     )
     .eq("id", id)
     .eq("elder_id", elderId)
@@ -413,8 +420,8 @@ async function cancelWithMemory(input: {
   if (!current || current.elderId !== input.elderId) {
     throw new Error("HELP_REQUEST_NOT_FOUND");
   }
-  if (current.status !== "pending") {
-    throw new Error("HELP_REQUEST_NOT_PENDING");
+  if (!canElderCancelHelpRequest(current)) {
+    throw new Error("HELP_REQUEST_NOT_CANCELLABLE");
   }
   const next: HelpRequestRecord = {
     ...current,
@@ -432,20 +439,36 @@ async function cancelWithSupabase(input: {
 }): Promise<{ record: HelpRequestRecord; storeMode: "supabase" }> {
   const supabase = createSupabaseServiceClient();
   const cancelledAt = new Date().toISOString();
-  const { data, error } = await supabase
+  const existing = await getOneWithSupabase(input.id, input.elderId);
+  if (!existing) throw new Error("HELP_REQUEST_NOT_FOUND");
+  if (!canElderCancelHelpRequest(existing)) {
+    throw new Error("HELP_REQUEST_NOT_CANCELLABLE");
+  }
+
+  let query = supabase
     .from("help_requests")
-    .update({ status: "cancelled", cancelled_at: cancelledAt })
+    .update({
+      status: "cancelled",
+      cancelled_at: cancelledAt,
+    })
     .eq("id", input.id)
     .eq("elder_id", input.elderId)
-    .eq("status", "pending")
-    .select(
-      "id, elder_id, audio_path, status, latitude, longitude, volunteer_id, created_at, accepted_at, completed_at, cancelled_at, elder_confirmed_at",
-    )
-    .maybeSingle();
+    .is("completed_at", null);
+
+  if (existing.status === "pending") {
+    query = query.eq("status", "pending");
+  } else {
+    query = query.eq("status", "accepted");
+  }
+
+  const { data, error } = await query.select(HELP_REQUEST_SELECT).maybeSingle();
 
   if (error) throw new Error(error.message);
-  if (!data) throw new Error("HELP_REQUEST_NOT_PENDING");
-  return { record: mapRow(data, null, null), storeMode: "supabase" };
+  if (!data) throw new Error("HELP_REQUEST_NOT_CANCELLABLE");
+  return {
+    record: mapRow(data, existing.volunteerName, existing.volunteerPhone),
+    storeMode: "supabase",
+  };
 }
 
 async function confirmWithMemory(input: {
@@ -593,6 +616,10 @@ function mapRow(
     completedAt: (row.completed_at as string | null) ?? null,
     cancelledAt: (row.cancelled_at as string | null) ?? null,
     elderConfirmedAt: (row.elder_confirmed_at as string | null) ?? null,
+    transcript:
+      typeof row.transcript === "string" && row.transcript.trim()
+        ? row.transcript.trim()
+        : null,
   };
 }
 

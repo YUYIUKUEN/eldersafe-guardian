@@ -9,8 +9,8 @@ import { BigButton } from "@/components/ui/BigButton";
 import { BigText } from "@/components/ui/BigText";
 import { Page } from "@/components/ui/Page";
 import { buildHkTelHref } from "@eldersafe/shared";
+import { CancelHelpPanel } from "./CancelHelpPanel";
 import { ConfirmCompletePanel } from "./ConfirmCompletePanel";
-import { ConfirmPanel } from "./ConfirmPanel";
 
 const POLL_MS = 4_000;
 
@@ -22,8 +22,6 @@ export function HelpRequestStatusScreen({ id }: { id: string }) {
   const [item, setItem] = useState<HelpRequestListItem | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
-  const [confirmCancel, setConfirmCancel] = useState(false);
-
   useEffect(() => {
     let cancelled = false;
     let timer: number | null = null;
@@ -86,8 +84,8 @@ export function HelpRequestStatusScreen({ id }: { id: string }) {
         headers: { "X-Elder-Device-Key": deviceKey },
       });
       if (!response.ok) throw new Error("cancel_failed");
-      setConfirmCancel(false);
       await reloadItem(deviceKey);
+      setError(null);
     } catch {
       setError(tRecords("cancelFailed"));
     } finally {
@@ -213,6 +211,15 @@ export function HelpRequestStatusScreen({ id }: { id: string }) {
             </BigButton>
           ) : null}
 
+          {item.transcript ? (
+            <div className="rounded-2xl border-2 border-border bg-surface px-4 py-4">
+              <BigText size="caption" tone="assist" className="mb-2 text-center">
+                {t("speechReviewLabel")}
+              </BigText>
+              <BigText className="text-center">{item.transcript}</BigText>
+            </div>
+          ) : null}
+
           {item.canConfirm ? (
             <ConfirmCompletePanel
               busy={busy}
@@ -221,27 +228,10 @@ export function HelpRequestStatusScreen({ id }: { id: string }) {
           ) : null}
 
           {item.canCancel ? (
-            confirmCancel ? (
-              <ConfirmPanel
-                title={tRecords("confirmCancelTitle")}
-                body={tRecords("confirmCancelBody")}
-                confirmLabel={
-                  busy ? tRecords("cancelling") : tRecords("confirmCancelYes")
-                }
-                cancelLabel={tRecords("confirmCancelNo")}
-                busy={busy}
-                onConfirm={() => void cancelRequest()}
-                onCancel={() => setConfirmCancel(false)}
-              />
-            ) : (
-              <BigButton
-                variant="emergencySoft"
-                disabled={busy}
-                onClick={() => setConfirmCancel(true)}
-              >
-                {tRecords("cancelRequest")}
-              </BigButton>
-            )
+            <CancelHelpPanel
+              busy={busy}
+              onCancel={() => cancelRequest()}
+            />
           ) : null}
 
           <BigButton href="/records" variant="assist">

@@ -1,5 +1,6 @@
 import {
   ElderActivityAction,
+  buildHkTelHref,
   clientKeyFromRequest,
   consumeRateLimit,
   getEmergencyDialNumber,
@@ -11,9 +12,11 @@ import {
 import {
   createEmergency,
   findActiveEmergencyForElder,
+  type EmergencyContactMethod,
 } from "@/lib/elder/emergencies";
 import { resolveElderFromRequest } from "@/lib/elder/request-auth";
 import { getElderStore } from "@/lib/elder/store";
+import type { ElderRecord } from "@/lib/elder/types";
 
 function readNumber(value: unknown): number | null {
   if (typeof value === "number" && Number.isFinite(value)) return value;
@@ -24,12 +27,26 @@ function readNumber(value: unknown): number | null {
   return null;
 }
 
+function parseContactMethod(value: unknown): EmergencyContactMethod {
+  return value === "family" ? "family" : "police";
+}
+
+function familyContactJson(elder: ElderRecord) {
+  const href = buildHkTelHref(elder.emergencyContact.phone);
+  return {
+    name: elder.emergencyContact.name,
+    phone: elder.emergencyContact.phone,
+    dialNumber: href ? href.replace(/^tel:/, "") : null,
+  };
+}
+
 function emergencyJson(record: {
   id: string;
   status: string;
   policeShareToken: string;
   startedAt: string;
   endedAt: string | null;
+  contactMethod: EmergencyContactMethod;
 }) {
   return {
     id: record.id,
@@ -38,6 +55,15 @@ function emergencyJson(record: {
     trackPath: `/track/${record.policeShareToken}`,
     startedAt: record.startedAt,
     endedAt: record.endedAt,
+    contactMethod: record.contactMethod,
+  };
+}
+
+function dialPayload(elder: ElderRecord) {
+  return {
+    dialNumber: getEmergencyDialNumber(),
+    testMode: isEmergencyTestMode(),
+    familyContact: familyContactJson(elder),
   };
 }
 
@@ -56,10 +82,7 @@ export async function GET(request: Request) {
 
   try {
     const { record, storeMode } = await findActiveEmergencyForElder(elder.id);
-    const dial = {
-      dialNumber: getEmergencyDialNumber(),
-      testMode: isEmergencyTestMode(),
-    };
+    const dial = dialPayload(elder);
 
     if (!record) {
       return Response.json({ emergency: null, storeMode, ...dial });
@@ -122,6 +145,7 @@ export async function POST(request: Request) {
 
   const latitude = readNumber(object.latitude);
   const longitude = readNumber(object.longitude);
+  const contactMethod = parseContactMethod(object.contactMethod);
 
   if (
     (latitude != null && (latitude < -90 || latitude > 90)) ||
@@ -130,11 +154,17 @@ export async function POST(request: Request) {
     return Response.json({ error: "invalid_coordinates" }, { status: 400 });
   }
 
+  const family = familyContactJson(elder);
+  if (contactMethod === "family" && !family.dialNumber) {
+    return Response.json({ error: "family_phone_invalid" }, { status: 400 });
+  }
+
   try {
     const { record, storeMode } = await createEmergency({
       elderId: elder.id,
       latitude,
       longitude,
+      contactMethod,
       elderSnapshot: {
         name: elder.name,
         age: elder.age,
@@ -156,14 +186,14 @@ export async function POST(request: Request) {
         storeMode,
         hasLocation: latitude != null && longitude != null,
         testMode: isEmergencyTestMode(),
+        contactMethod: record.contactMethod,
         trackPath: `/track/${record.policeShareToken}`,
       },
     });
 
     return Response.json({
       emergency: emergencyJson(record),
-      dialNumber: getEmergencyDialNumber(),
-      testMode: isEmergencyTestMode(),
+      ...dialPayload(elder),
       storeMode,
     });
   } catch (error) {

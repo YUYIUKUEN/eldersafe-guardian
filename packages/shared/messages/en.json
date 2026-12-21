@@ -84,13 +84,19 @@
     "confirmCancelBody": "After you cancel, volunteers will no longer see this request. If you still need help, do not cancel.",
     "confirmCancelYes": "Yes, cancel it",
     "confirmCancelNo": "Do not cancel",
-    "callVolunteer": "Call volunteer {name}"
+    "callVolunteer": "Call volunteer {name}",
+    "cancelHint": "If you tapped by mistake, or you no longer need help, you can cancel this request.",
+    "cancelConfirmTitle": "Cancel this help request?",
+    "cancelConfirmBody": "After cancelling, volunteers will stop handling this request.",
+    "cancelConfirmYes": "Yes, cancel it",
+    "cancelConfirmNo": "No, go back",
+    "transcriptPreview": "You said: {text}"
   },
   "Emergency": {
     "tapHint": "Tap once. We will ask you again to confirm, to avoid mistakes.",
     "confirmTitle": "Do you really need emergency help?",
-    "confirmBody": "If you confirm, the next step starts a countdown, then dialling.",
-    "confirmYes": "Yes, start countdown",
+    "confirmBody": "If you confirm, you can call family first, or call the emergency number.",
+    "confirmYes": "Yes, continue",
     "confirmNo": "No, go back",
     "speechConfirm": "Do you really need emergency help?",
     "loading": "Preparing emergency help…",
@@ -118,7 +124,23 @@
     "confirmSafeTitle": "Are you safe now?",
     "confirmSafeBody": "Ending this will stop emergency location sharing. If you still need help, tap I am not safe yet.",
     "confirmSafeYes": "Yes, I am safe",
-    "confirmSafeNo": "I am not safe yet"
+    "confirmSafeNo": "I am not safe yet",
+    "confirmFamilyHint": "This works like a personal emergency alarm: you can notify family and do not have to call 999 immediately.",
+    "chooseTitle": "How do you want to get help?",
+    "chooseBody": "You can call family first, like a personal emergency alarm. Call the emergency number only if it is urgent.",
+    "chooseFamily": "Call family {name}",
+    "chooseFamilyFallback": "Call family",
+    "chooseFamilyHint": "This also alerts the admin and shares your location.",
+    "choosePolice": "Call emergency {number}",
+    "choosePoliceHint": "Use this only if it is urgent. In test mode this dials a test number, not 999.",
+    "countdownFamilyTitle": "Calling {name} in 5 seconds",
+    "familyFallback": "family",
+    "familyUnavailable": "No family phone is saved. Please add an emergency contact in My details.",
+    "activeFamily": "The admin has been notified. You can call {name}.",
+    "activePolice": "The admin has been notified. You can call the emergency number.",
+    "callFamilyAgain": "Call family {name} again",
+    "callFamilyAgainFallback": "Call family again",
+    "callPoliceAgain": "Call emergency {number} again"
   },
   "PoliceTrack": {
     "title": "Emergency location",
@@ -213,7 +235,15 @@
     "alreadyOpenTitle": "You already have an open help request",
     "alreadyOpenBody": "Please open the existing request first. You can record a new one after it is finished or cancelled.",
     "openExisting": "Open existing request",
-    "waitingHint": "Please wait. After a volunteer accepts, their name will appear here."
+    "waitingHint": "Please wait. After a volunteer accepts, their name will appear here.",
+    "speechHint": "Your speech will be turned into text so volunteers can read it.",
+    "speechLiveTitle": "Speech to text",
+    "speechListening": "Listening to what you say…",
+    "speechUnsupported": "This phone cannot turn speech into text automatically. You can still send the recording and edit the text later.",
+    "speechFailed": "Could not turn speech into text. You can edit the text on the next screen.",
+    "speechReviewLabel": "What you said",
+    "speechReviewPlaceholder": "If speech was not converted, write what help you need here.",
+    "speechReviewHint": "Please check the words. You can edit them before sending."
   },
   "Onboarding": {
     "progress": "Step {current} of {total}",
@@ -901,7 +931,8 @@
       "name": "Name",
       "age": "Age",
       "phone": "Phone",
-      "address": "Address"
+      "address": "Address",
+      "contactMethod": "Help method"
     },
     "sections": {
       "elder": "Elder details",
@@ -915,6 +946,10 @@
     "confirmResolve": {
       "title": "Mark emergency as resolved?",
       "body": "Mark emergency {id} as handled? Please add a short note for the log."
+    },
+    "contactMethod": {
+      "police": "Emergency number",
+      "family": "Family phone (personal alarm style)"
     }
   },
   "AdminLogs": {

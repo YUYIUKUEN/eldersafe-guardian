@@ -64,14 +64,14 @@ export function shortId(id: string) {
 
 export function parseAudioStoragePath(audioPath: string) {
   const trimmed = audioPath.replace(/^\/+/, "");
-  const slash = trimmed.indexOf("/");
-  if (slash <= 0) {
-    return { bucket: "voice-recordings", path: trimmed };
+  // Current rows store the object path only. Older rows may include the bucket prefix.
+  if (trimmed.startsWith("voice-recordings/")) {
+    return {
+      bucket: "voice-recordings",
+      path: trimmed.slice("voice-recordings/".length),
+    };
   }
-  return {
-    bucket: trimmed.slice(0, slash),
-    path: trimmed.slice(slash + 1),
-  };
+  return { bucket: "voice-recordings", path: trimmed };
 }
 
 export function policeTrackUrl(token: string) {

@@ -84,13 +84,19 @@
     "confirmCancelBody": "取消後，義工就不會再看到這張單。如果仍需要幫助，請不要取消。",
     "confirmCancelYes": "確定取消",
     "confirmCancelNo": "不要取消",
-    "callVolunteer": "致電義工 {name}"
+    "callVolunteer": "致電義工 {name}",
+    "cancelHint": "如果按錯，或者唔再需要，可以取消呢張求助單。",
+    "cancelConfirmTitle": "確定要取消呢張求助單？",
+    "cancelConfirmBody": "取消之後，義工就唔會再處理呢張單。",
+    "cancelConfirmYes": "確定取消",
+    "cancelConfirmNo": "不要取消，返回",
+    "transcriptPreview": "你講過：{text}"
   },
   "Emergency": {
     "tapHint": "按一下後會再問你一次，避免誤觸。",
     "confirmTitle": "你是否真的需要緊急求助？",
-    "confirmBody": "如果確定，下一步會開始倒數，然後準備撥號。",
-    "confirmYes": "確定，開始倒數",
+    "confirmBody": "如果確定，下一步可以揀打俾家人，或者打緊急電話。",
+    "confirmYes": "確定，繼續",
     "confirmNo": "不是，返回",
     "speechConfirm": "你是否真的需要緊急求助？",
     "loading": "正在準備緊急求助…",
@@ -118,7 +124,23 @@
     "confirmSafeTitle": "你是否已經安全？",
     "confirmSafeBody": "結束後會停止緊急位置分享。如果仍需要幫助，請按「仍未安全」。",
     "confirmSafeYes": "是，我已安全",
-    "confirmSafeNo": "仍未安全"
+    "confirmSafeNo": "仍未安全",
+    "confirmFamilyHint": "做法類似平安鐘：可以先通知家人，唔一定即刻打 999。",
+    "chooseTitle": "你想點樣求助？",
+    "chooseBody": "可以先打俾家人，做法類似平安鐘。如果情況危急，再打緊急電話。",
+    "chooseFamily": "打俾家人 {name}",
+    "chooseFamilyFallback": "打俾家人",
+    "chooseFamilyHint": "會通知管理員，並分享你的位置。",
+    "choosePolice": "打緊急電話 {number}",
+    "choosePoliceHint": "情況危急先用。測試期間會撥測試號碼，唔會打 999。",
+    "countdownFamilyTitle": "5 秒後會打俾 {name}",
+    "familyFallback": "家人",
+    "familyUnavailable": "未有可用的家人電話。請先喺「我的資料」填寫緊急聯絡人。",
+    "activeFamily": "已通知管理員。你可以打俾 {name}。",
+    "activePolice": "已通知管理員。你可以打緊急電話。",
+    "callFamilyAgain": "再打俾家人 {name}",
+    "callFamilyAgainFallback": "再打俾家人",
+    "callPoliceAgain": "再打緊急電話 {number}"
   },
   "PoliceTrack": {
     "title": "緊急位置",
@@ -213,7 +235,15 @@
     "alreadyOpenTitle": "你已有一張未完成的求助單",
     "alreadyOpenBody": "請先查看現有求助單。完成或取消後，才可以再錄一段新的。",
     "openExisting": "查看現有求助單",
-    "waitingHint": "請稍等。義工接單後，這裡會顯示義工姓名。"
+    "waitingHint": "請稍等。義工接單後，這裡會顯示義工姓名。",
+    "speechHint": "系統會把你講的說話轉成文字，方便義工睇。",
+    "speechLiveTitle": "錄音轉換文字",
+    "speechListening": "正在聽你講說話…",
+    "speechUnsupported": "這部手機未能自動轉文字。錄音仍然可以送出，稍後可自己改文字。",
+    "speechFailed": "未能自動轉文字。你可以在下一頁自己改文字。",
+    "speechReviewLabel": "你講過的內容",
+    "speechReviewPlaceholder": "如果沒有自動轉到文字，可以在這裡寫下你需要甚麼。",
+    "speechReviewHint": "請睇清楚文字。不對可以改，然後再送出。"
   },
   "Onboarding": {
     "progress": "第 {current} 步，共 {total} 步",
@@ -901,7 +931,8 @@
       "name": "姓名",
       "age": "年齡",
       "phone": "電話",
-      "address": "住址"
+      "address": "住址",
+      "contactMethod": "求助方式"
     },
     "sections": {
       "elder": "長者資料",
@@ -915,6 +946,10 @@
     "confirmResolve": {
       "title": "標記此緊急事件為已處理？",
       "body": "確定將緊急事件 {id} 標記為已處理？請填寫備註以便記入日誌。"
+    },
+    "contactMethod": {
+      "police": "緊急電話",
+      "family": "家人電話（平安鐘方式）"
     }
   },
   "AdminLogs": {

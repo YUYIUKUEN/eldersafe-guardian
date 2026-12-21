@@ -6,6 +6,7 @@ import {
 } from "@eldersafe/shared";
 
 export type EmergencyStatus = "active" | "resolved" | "cancelled";
+export type EmergencyContactMethod = "police" | "family";
 
 export type EmergencyElderSnapshot = {
   name: string;
@@ -33,9 +34,17 @@ export type EmergencyRecord = {
   startedAt: string;
   endedAt: string | null;
   createdAt: string;
+  contactMethod: EmergencyContactMethod;
   /** Memory-mode only: safe fields for public /track page. */
   elderSnapshot?: EmergencyElderSnapshot;
 };
+
+const EMERGENCY_SELECT =
+  "id, elder_id, status, police_share_token, police_share_expires_at, latitude, longitude, started_at, ended_at, created_at, contact_method";
+
+function asContactMethod(value: unknown): EmergencyContactMethod {
+  return value === "family" ? "family" : "police";
+}
 
 export type PublicTrackPayload = {
   emergency: {
@@ -116,6 +125,7 @@ export async function createEmergency(input: {
   latitude: number | null;
   longitude: number | null;
   elderSnapshot: EmergencyElderSnapshot;
+  contactMethod: EmergencyContactMethod;
 }): Promise<{ record: EmergencyRecord; storeMode: "supabase" | "memory" }> {
   if (hasSupabaseConfig()) {
     return createWithSupabase(input);
@@ -134,9 +144,7 @@ export async function getEmergencyForElder(
     const supabase = createSupabaseServiceClient();
     const { data, error } = await supabase
       .from("emergencies")
-      .select(
-        "id, elder_id, status, police_share_token, police_share_expires_at, latitude, longitude, started_at, ended_at, created_at",
-      )
+      .select(EMERGENCY_SELECT)
       .eq("id", id)
       .eq("elder_id", elderId)
       .maybeSingle();
@@ -163,9 +171,7 @@ export async function findActiveEmergencyForElder(
     const supabase = createSupabaseServiceClient();
     const { data, error } = await supabase
       .from("emergencies")
-      .select(
-        "id, elder_id, status, police_share_token, police_share_expires_at, latitude, longitude, started_at, ended_at, created_at",
-      )
+      .select(EMERGENCY_SELECT)
       .eq("elder_id", elderId)
       .eq("status", "active")
       .order("started_at", { ascending: false })
@@ -218,9 +224,7 @@ export async function endEmergencyForElder(input: {
       .eq("id", input.id)
       .eq("elder_id", input.elderId)
       .eq("status", "active")
-      .select(
-        "id, elder_id, status, police_share_token, police_share_expires_at, latitude, longitude, started_at, ended_at, created_at",
-      )
+      .select(EMERGENCY_SELECT)
       .maybeSingle();
     if (error) throw new Error(error.message);
     if (!data) throw new Error("EMERGENCY_NOT_ACTIVE");
@@ -377,6 +381,7 @@ async function createWithMemory(input: {
   latitude: number | null;
   longitude: number | null;
   elderSnapshot: EmergencyElderSnapshot;
+  contactMethod: EmergencyContactMethod;
 }): Promise<{ record: EmergencyRecord; storeMode: "memory" }> {
   const state = getMemoryEmergencyState();
   const existingId = state.byElderActive.get(input.elderId);
@@ -398,6 +403,7 @@ async function createWithMemory(input: {
     startedAt: now,
     endedAt: null,
     createdAt: now,
+    contactMethod: input.contactMethod,
     elderSnapshot: input.elderSnapshot,
   };
   state.byId.set(record.id, record);
@@ -423,15 +429,13 @@ async function createWithSupabase(input: {
   latitude: number | null;
   longitude: number | null;
   elderSnapshot: EmergencyElderSnapshot;
+  contactMethod: EmergencyContactMethod;
 }): Promise<{ record: EmergencyRecord; storeMode: "supabase" }> {
   const supabase = createSupabaseServiceClient();
 
-  const emergencySelect =
-    "id, elder_id, status, police_share_token, police_share_expires_at, latitude, longitude, started_at, ended_at, created_at";
-
   const { data: existing } = await supabase
     .from("emergencies")
-    .select(emergencySelect)
+    .select(EMERGENCY_SELECT)
     .eq("elder_id", input.elderId)
     .eq("status", "active")
     .order("started_at", { ascending: false })
@@ -453,8 +457,9 @@ async function createWithSupabase(input: {
       police_share_expires_at: expiresAt,
       latitude: input.latitude,
       longitude: input.longitude,
+      contact_method: input.contactMethod,
     })
-    .select(emergencySelect)
+    .select(EMERGENCY_SELECT)
     .single();
 
   if (error || !data) {
@@ -489,5 +494,6 @@ function mapRow(row: Record<string, unknown>): EmergencyRecord {
     startedAt,
     endedAt: (row.ended_at as string | null) ?? null,
     createdAt: row.created_at as string,
+    contactMethod: asContactMethod(row.contact_method),
   };
 }
