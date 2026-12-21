@@ -3,6 +3,7 @@ import {
   loadAccessContext,
   validateVolunteerProfileInput,
   VolunteerActivityAction,
+  writeActivityLog,
   jsonSafeError,
   readJsonBody,
   toSafeErrorCode,
@@ -108,12 +109,12 @@ export async function PATCH(request: Request) {
     .update({ display_name: input.name })
     .eq("id", user.id);
 
-  await supabase.from("activity_logs").insert({
-    actor_type: "volunteer",
-    actor_id: user.id,
+  await writeActivityLog(supabase, {
+    actorType: "volunteer",
+    actorId: user.id,
     action: VolunteerActivityAction.profileUpdate,
-    target_type: "volunteer",
-    target_id: user.id,
+    targetType: "volunteer",
+    targetId: user.id,
     metadata: {
       name: input.name,
       phone: input.phone,

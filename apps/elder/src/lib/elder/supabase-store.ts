@@ -1,5 +1,6 @@
 import {
   createSupabaseServiceClient,
+  writeActivityLog,
   decodeEmergencyContact,
   encodeEmergencyContact,
   type AppLocale,
@@ -115,14 +116,7 @@ export function createSupabaseElderStore(): ElderStore {
       return mapRow(data as ElderRow);
     },
     async writeActivity(input) {
-      const { error } = await supabase.from("activity_logs").insert({
-        actor_type: input.actorType,
-        actor_id: input.actorId ?? null,
-        action: input.action,
-        target_type: input.targetType ?? null,
-        target_id: input.targetId ?? null,
-        metadata: input.metadata ?? null,
-      });
+      const { error } = await writeActivityLog(supabase, input);
       if (error) {
         throw new Error(error.message);
       }

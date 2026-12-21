@@ -2,6 +2,7 @@ import {
   canAccessVolunteerApp,
   loadAccessContext,
   VolunteerActivityAction,
+  writeActivityLog,
   jsonSafeError,
   toSafeErrorCode,
 } from "@eldersafe/shared";
@@ -43,11 +44,11 @@ export async function GET(request: Request) {
     // Avoid flooding logs on the 60s auto-refresh — only log explicit first loads
     // when the client sends ?log=1.
     if (url.searchParams.get("log") === "1") {
-      await supabase.from("activity_logs").insert({
-        actor_type: "volunteer",
-        actor_id: user.id,
+      await writeActivityLog(supabase, {
+        actorType: "volunteer",
+        actorId: user.id,
         action: VolunteerActivityAction.leaderboardView,
-        target_type: "leaderboard",
+        targetType: "leaderboard",
         metadata: { period },
       });
     }

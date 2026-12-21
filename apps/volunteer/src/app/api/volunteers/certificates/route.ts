@@ -2,6 +2,7 @@ import {
   canAccessVolunteerApp,
   loadAccessContext,
   VolunteerActivityAction,
+  writeActivityLog,
   jsonSafeError,
   toSafeErrorCode,
 } from "@eldersafe/shared";
@@ -37,11 +38,11 @@ export async function GET() {
     return jsonSafeError(error, "load_failed", 500);
   }
 
-  await supabase.from("activity_logs").insert({
-    actor_type: "volunteer",
-    actor_id: user.id,
+  await writeActivityLog(supabase, {
+    actorType: "volunteer",
+    actorId: user.id,
     action: VolunteerActivityAction.certificateList,
-    target_type: "certificate",
+    targetType: "certificate",
     metadata: { count: data?.length ?? 0 },
   });
 

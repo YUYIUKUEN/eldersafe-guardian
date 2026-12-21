@@ -2,6 +2,7 @@ import {
   canAccessVolunteerApp,
   loadAccessContext,
   VolunteerActivityAction,
+  writeActivityLog,
   isUuid,
   jsonSafeError,
   toSafeErrorCode,
@@ -56,12 +57,12 @@ export async function POST(_request: Request, context: RouteContext) {
     return Response.json({ error: "not_found" }, { status: 404 });
   }
 
-  const { error: logError } = await supabase.from("activity_logs").insert({
-    actor_type: "volunteer",
-    actor_id: user.id,
+  const { error: logError } = await writeActivityLog(supabase, {
+    actorType: "volunteer",
+    actorId: user.id,
     action: VolunteerActivityAction.audioPlay,
-    target_type: "help_request",
-    target_id: requestRow.id,
+    targetType: "help_request",
+    targetId: requestRow.id,
     metadata: {
       elder_id: requestRow.elder_id,
       audio_path: requestRow.audio_path,

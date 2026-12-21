@@ -1,7 +1,6 @@
 import {
   createSupabaseServiceClient,
-  tryGetSupabaseAnonConfig,
-  tryGetSupabaseServiceRoleKey,
+  hasSupabaseConfig,
 } from "@eldersafe/shared";
 import { getHelpRequestForElder } from "./help-requests";
 import { isMemoryEmergencyActiveForElder } from "./emergencies";
@@ -47,10 +46,6 @@ function getMemoryLocationState(): MemoryLocationState {
     g[key] = { points: [], nextId: 1, lastWriteAt: new Map() };
   }
   return g[key];
-}
-
-function hasSupabaseConfig(): boolean {
-  return Boolean(tryGetSupabaseAnonConfig() && tryGetSupabaseServiceRoleKey());
 }
 
 function parentKey(input: LocationParent): string {

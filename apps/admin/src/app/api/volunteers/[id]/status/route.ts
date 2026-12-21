@@ -1,5 +1,6 @@
 import {
   AdminActivityAction,
+  writeActivityLog,
   isUuid,
   jsonSafeError,
   readJsonBody,
@@ -86,12 +87,12 @@ export async function POST(request: Request, context: RouteContext) {
     return jsonSafeError(updateError, "update_failed", 500);
   }
 
-  await auth.ctx.supabase.from("activity_logs").insert({
-    actor_type: "admin",
-    actor_id: auth.ctx.user.id,
+  await writeActivityLog(auth.ctx.supabase, {
+    actorType: "admin",
+    actorId: auth.ctx.user.id,
     action: ACTION_LOG[typedAction],
-    target_type: "volunteer",
-    target_id: id,
+    targetType: "volunteer",
+    targetId: id,
     metadata: { from: fromStatus, to: toStatus, action: typedAction },
   });
 

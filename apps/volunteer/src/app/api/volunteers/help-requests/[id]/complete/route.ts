@@ -4,6 +4,7 @@ import {
   createSupabaseServiceClient,
   loadAccessContext,
   VolunteerActivityAction,
+  writeActivityLog,
   isUuid,
   jsonSafeError,
 } from "@eldersafe/shared";
@@ -129,12 +130,12 @@ export async function POST(request: Request, context: RouteContext) {
     return Response.json({ error: "not_completable" }, { status: 409 });
   }
 
-  await supabase.from("activity_logs").insert({
-    actor_type: "volunteer",
-    actor_id: user.id,
+  await writeActivityLog(supabase, {
+    actorType: "volunteer",
+    actorId: user.id,
     action: VolunteerActivityAction.complete,
-    target_type: "help_request",
-    target_id: row.id,
+    targetType: "help_request",
+    targetId: row.id,
     metadata: {
       elder_id: row.elder_id,
       completed_at: row.completed_at,

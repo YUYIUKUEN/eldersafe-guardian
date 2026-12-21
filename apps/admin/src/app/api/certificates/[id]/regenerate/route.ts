@@ -1,5 +1,6 @@
 import {
   AdminActivityAction,
+  writeActivityLog,
   isUuid,
   jsonSafeError,
   toSafeErrorCode,
@@ -28,12 +29,12 @@ export async function POST(_request: Request, context: RouteContext) {
       id,
     );
 
-    await auth.ctx.service.from("activity_logs").insert({
-      actor_type: "admin",
-      actor_id: auth.ctx.user.id,
+    await writeActivityLog(auth.ctx.service, {
+      actorType: "admin",
+      actorId: auth.ctx.user.id,
       action: AdminActivityAction.certificateRegenerate,
-      target_type: "certificate",
-      target_id: id,
+      targetType: "certificate",
+      targetId: id,
       metadata: {
         yearMonth: certificate.yearMonth,
         rank: certificate.rank,

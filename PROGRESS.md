@@ -4,6 +4,7 @@
 > 標記說明：`[x]` = 已完成　`[ ]` = 未開始／進行中
 
 **目前進度：階段 1–5 核心流程已接上；教授會議項目 1–14 程式已合入 main；階段 6 本地驗收＋`docs/VERCEL_DEPLOY.md` 部署指南已備，欠你在 Vercel 實際建立三個專案並 Deploy。**  
+**2026-12-21 階段 5 收尾**：補上共用 `writeActivityLog`（三站寫入 `activity_logs` 改走同一工具）；共用 `hasSupabaseConfig`／`tryCreateSupabaseServiceClient`，長者端無金鑰時繼續用記憶體 fallback。migration `012` 重跑時會先 drop `emergencies_admin_select`。長者／管理員本機 `allowedDevOrigins` 加入 `127.0.0.1` 與 `localhost`。  
 **2026-11-24 第二階段（5–7、11）**：錄音畫面示範句；60 秒倒數並自動送出；取消求助即時位置，改選「約在屋企／指定地點」（個人資料／首次設定 `meeting_place`；未設定則用住址）；義工完成須上載相片＋文字說明（migration `015`）。  
 **2026-11-10 全流程修復**：已併入義工求助列表／接單／地圖／完成／紀錄（migrations `008`–`011`）；修 PDF barrel 全站 500、`NEXT_PUBLIC_*` 登入、錄音 `audio_path` 桶前綴、長者語言切換 session gate、義工 login Suspense。E2E：建立求助 → 接單 → 完成 → 確認加分 → 管理員 OK。  
 **2026-11-10 義工地圖**：修復接單／地圖頁 `Can't resolve 'leaflet'`（確認 `leaflet` 依賴、client-only 載入地圖、README 重裝說明）。  
@@ -121,7 +122,7 @@
 - [x] 設計並建立共用 Supabase schema（`supabase/migrations/001_init.sql`）
 - [x] 共用 Supabase 連線工具（browser / server / proxy / service）與 `/health`
 - [x] 共用登入權限基礎（volunteer 需批准、admin 需角色；elder 不登入）
-- [ ] Backend facade／本機 fallback
+- [x] Backend facade／本機 fallback（共用 `hasSupabaseConfig`；長者端無 Supabase 時用記憶體 store）
 - [x] 積分規則設定檔（`packages/shared/src/points/rules.ts`：基本 10、逾 30 分鐘 +5、評分 ≥4 +5）
 - [x] 長者確認完成同一 DB 交易：標記完成 + `points` 寫入 + `activity_logs`（RPC `confirm_help_request_award_points`；`help_request_id` 唯一防重複）
 - [x] SQL 視圖／函式：`volunteer_points_totals`、`volunteer_points_monthly`、`volunteer_total_points`、`volunteer_month_points`
@@ -134,7 +135,7 @@
   - [x] 結算後該月不可再結算（`leaderboard_settlements` PK）
 - [x] Realtime：義工求助列表自動刷新；admin 儀表板提示與緊急詳情即時地圖已接
 - [x] Storage：錄音上傳（`voice-recordings` 私有；signed URL 經 service role）
-- [ ] 共用日誌工具
+- [x] 共用日誌工具（`packages/shared/src/activity/write.ts` 的 `writeActivityLog`；三站 mutation／登入登出寫入 `activity_logs`）
 - [x] 各 app `.env.local.example` 與設定說明（見 `docs/AUTH_AND_ENV.md`）
 - [x] 安全加固 migration `012`（C0 role 鎖死、C1/C3 資料範圍、C2 storage、H2 禁直接 UPDATE、H4 activity_logs 身份校驗）
 - [x] 驗收腳本 `pnpm acceptance:security-012`
@@ -166,5 +167,5 @@
 | 2 | 長者 Web App | 已完成（含 PWA；部署前再驗實機） |
 | 3 | 義工網站 | 已完成（接單／地圖／完成／紀錄／證書） |
 | 4 | 管理員網站 | 已完成（含排行榜結算與 Top 3 證書） |
-| 5 | 獎勵系統、共用後端與即時功能 | 進行中（缺共用日誌工具／backend facade） |
+| 5 | 獎勵系統、共用後端與即時功能 | 已完成（共用日誌工具與本機 fallback 已補上） |
 | 6 | 測試、各自部署與畢業專題收尾 | 進行中（部署指南已備；欠你在 Vercel 實際 Deploy） |

@@ -4,6 +4,7 @@ import {
   createSupabaseServiceClient,
   validateVolunteerRegisterInput,
   VolunteerActivityAction,
+  writeActivityLog,
   jsonSafeError,
   readJsonBody,
   toSafeErrorCode,
@@ -99,12 +100,12 @@ export async function POST(request: Request) {
     return jsonSafeError(volunteerError, "register_failed", 500);
   }
 
-  await service.from("activity_logs").insert({
-    actor_type: "volunteer",
-    actor_id: userId,
+  await writeActivityLog(service, {
+    actorType: "volunteer",
+    actorId: userId,
     action: VolunteerActivityAction.register,
-    target_type: "volunteer",
-    target_id: userId,
+    targetType: "volunteer",
+    targetId: userId,
     metadata: {
       email: input.email,
       approval_status: "pending",

@@ -3,6 +3,7 @@ import {
   loadAccessContext,
   validateResetPasswordInput,
   VolunteerActivityAction,
+  writeActivityLog,
   jsonSafeError,
   readJsonBody,
   toSafeErrorCode,
@@ -53,12 +54,12 @@ export async function POST(request: Request) {
     return jsonSafeError(error, "password_change_failed", 500);
   }
 
-  await supabase.from("activity_logs").insert({
-    actor_type: "volunteer",
-    actor_id: user.id,
+  await writeActivityLog(supabase, {
+    actorType: "volunteer",
+    actorId: user.id,
     action: VolunteerActivityAction.passwordChange,
-    target_type: "volunteer",
-    target_id: user.id,
+    targetType: "volunteer",
+    targetId: user.id,
     metadata: null,
   });
 

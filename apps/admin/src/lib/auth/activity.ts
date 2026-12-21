@@ -1,6 +1,6 @@
 "use client";
 
-import { AdminActivityAction } from "@eldersafe/shared";
+import { AdminActivityAction, writeActivityLog } from "@eldersafe/shared";
 import { createClient } from "@/lib/supabase/browser";
 
 export async function logAdminActivity(input: {
@@ -10,12 +10,12 @@ export async function logAdminActivity(input: {
 }) {
   try {
     const supabase = createClient();
-    await supabase.from("activity_logs").insert({
-      actor_type: "admin",
-      actor_id: input.userId,
+    await writeActivityLog(supabase, {
+      actorType: "admin",
+      actorId: input.userId,
       action: input.action,
-      target_type: "admin",
-      target_id: input.userId,
+      targetType: "admin",
+      targetId: input.userId,
       metadata: input.metadata ?? null,
     });
   } catch {
