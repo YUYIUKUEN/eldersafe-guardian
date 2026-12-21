@@ -5,6 +5,7 @@ import { hasLocale, NextIntlClientProvider } from "next-intl";
 import { getMessages, getTranslations, setRequestLocale } from "next-intl/server";
 import { notFound } from "next/navigation";
 import { LanguageSwitcher } from "@/components/LanguageSwitcher";
+import { OfflineBanner } from "@/components/OfflineBanner";
 import { routing } from "@/i18n/routing";
 import "./globals.css";
 
@@ -53,6 +54,7 @@ export default async function LocaleLayout({
     <html lang={locale} className={`${notoSansHK.variable} h-full antialiased`}>
       <body className="flex min-h-full flex-col font-sans">
         <NextIntlClientProvider messages={messages}>
+          <OfflineBanner />
           <header className="mx-auto flex w-full max-w-5xl items-center justify-between gap-4 px-4 py-4 sm:px-6">
             <p className="text-lg font-bold tracking-tight text-brand">
               {t("appName")}

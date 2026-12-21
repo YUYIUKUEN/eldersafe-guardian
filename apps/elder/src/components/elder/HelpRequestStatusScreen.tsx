@@ -8,7 +8,9 @@ import { useRouter } from "@/i18n/navigation";
 import { BigButton } from "@/components/ui/BigButton";
 import { BigText } from "@/components/ui/BigText";
 import { Page } from "@/components/ui/Page";
+import { buildHkTelHref } from "@eldersafe/shared";
 import { ConfirmCompletePanel } from "./ConfirmCompletePanel";
+import { ConfirmPanel } from "./ConfirmPanel";
 
 const POLL_MS = 4_000;
 
@@ -20,6 +22,7 @@ export function HelpRequestStatusScreen({ id }: { id: string }) {
   const [item, setItem] = useState<HelpRequestListItem | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [confirmCancel, setConfirmCancel] = useState(false);
 
   useEffect(() => {
     let cancelled = false;
@@ -83,6 +86,8 @@ export function HelpRequestStatusScreen({ id }: { id: string }) {
         headers: { "X-Elder-Device-Key": deviceKey },
       });
       if (!response.ok) throw new Error("cancel_failed");
+      setConfirmCancel(false);
+      await reloadItem(deviceKey);
     } catch {
       setError(tRecords("cancelFailed"));
     } finally {
@@ -143,6 +148,16 @@ export function HelpRequestStatusScreen({ id }: { id: string }) {
     }
   }
 
+  const volunteerTel = item?.volunteerPhone
+    ? buildHkTelHref(item.volunteerPhone)
+    : null;
+
+  const meetingSummary = !item?.meetingPlace
+    ? null
+    : item.meetingType === "custom"
+      ? t("meetingSummaryCustom", { place: item.meetingPlace })
+      : t("meetingSummaryHome", { place: item.meetingPlace });
+
   const statusText = !item
     ? null
     : item.status === "pending"
@@ -184,7 +199,19 @@ export function HelpRequestStatusScreen({ id }: { id: string }) {
               {statusText}
             </BigText>
             <BigText tone="muted">{t("statusHint")}</BigText>
+            {item.status === "pending" ? (
+              <BigText className="mt-3 text-center">{t("waitingHint")}</BigText>
+            ) : null}
+            {meetingSummary ? (
+              <BigText className="mt-3 text-center">{meetingSummary}</BigText>
+            ) : null}
           </div>
+
+          {volunteerTel && item.volunteerName ? (
+            <BigButton href={volunteerTel} variant="assist">
+              {tRecords("callVolunteer", { name: item.volunteerName })}
+            </BigButton>
+          ) : null}
 
           {item.canConfirm ? (
             <ConfirmCompletePanel
@@ -194,13 +221,27 @@ export function HelpRequestStatusScreen({ id }: { id: string }) {
           ) : null}
 
           {item.canCancel ? (
-            <BigButton
-              variant="emergencySoft"
-              disabled={busy}
-              onClick={() => void cancelRequest()}
-            >
-              {busy ? tRecords("cancelling") : tRecords("cancelRequest")}
-            </BigButton>
+            confirmCancel ? (
+              <ConfirmPanel
+                title={tRecords("confirmCancelTitle")}
+                body={tRecords("confirmCancelBody")}
+                confirmLabel={
+                  busy ? tRecords("cancelling") : tRecords("confirmCancelYes")
+                }
+                cancelLabel={tRecords("confirmCancelNo")}
+                busy={busy}
+                onConfirm={() => void cancelRequest()}
+                onCancel={() => setConfirmCancel(false)}
+              />
+            ) : (
+              <BigButton
+                variant="emergencySoft"
+                disabled={busy}
+                onClick={() => setConfirmCancel(true)}
+              >
+                {tRecords("cancelRequest")}
+              </BigButton>
+            )
           ) : null}
 
           <BigButton href="/records" variant="assist">

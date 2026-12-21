@@ -4,6 +4,7 @@ import { useTranslations } from "next-intl";
 import { useEffect, useRef, useState } from "react";
 import type { ElderPublicProfile, HelpMeetingType } from "@eldersafe/shared";
 import { readDeviceKey } from "@/lib/elder/device-storage";
+import type { HelpRequestListItem } from "@/lib/elder/help-request-types";
 import {
   MAX_RECORDING_SECONDS,
   pickSupportedAudioFormat,
@@ -13,7 +14,10 @@ import { Link, useRouter } from "@/i18n/navigation";
 import { BigButton } from "@/components/ui/BigButton";
 import { BigText } from "@/components/ui/BigText";
 import { Page } from "@/components/ui/Page";
+import { BigAudioReview } from "./BigAudioReview";
 import { ElderSessionGate } from "./ElderSessionGate";
+
+const MIN_RECORDING_MS = 2_000;
 
 type Phase =
   | "ready"
@@ -34,6 +38,10 @@ function VoiceAssistContent({ elder }: { elder: ElderPublicProfile }) {
   const [format, setFormat] = useState<PickedAudioFormat | null>(null);
   const [audioUrl, setAudioUrl] = useState<string | null>(null);
   const [meetingType, setMeetingType] = useState<HelpMeetingType>("home");
+  const [openRequest, setOpenRequest] = useState<HelpRequestListItem | null>(
+    null,
+  );
+  const [checkingOpen, setCheckingOpen] = useState(true);
 
   const mediaRecorderRef = useRef<MediaRecorder | null>(null);
   const streamRef = useRef<MediaStream | null>(null);
@@ -44,10 +52,48 @@ function VoiceAssistContent({ elder }: { elder: ElderPublicProfile }) {
   const autoStopRef = useRef<number | null>(null);
   const autoSubmitRef = useRef(false);
   const meetingTypeRef = useRef<HelpMeetingType>(meetingType);
+  const recordingStartedAtRef = useRef(0);
 
   useEffect(() => {
     meetingTypeRef.current = meetingType;
   }, [meetingType]);
+
+  useEffect(() => {
+    let cancelled = false;
+
+    async function checkOpenRequest() {
+      await Promise.resolve();
+      const deviceKey = readDeviceKey();
+      if (!deviceKey) {
+        if (!cancelled) setCheckingOpen(false);
+        return;
+      }
+      try {
+        const response = await fetch("/api/elders/help-requests", {
+          headers: { "X-Elder-Device-Key": deviceKey },
+        });
+        const payload = (await response.json()) as {
+          helpRequests?: HelpRequestListItem[];
+        };
+        if (cancelled || !response.ok) return;
+        const open = (payload.helpRequests ?? []).find(
+          (item) =>
+            item.status === "pending" ||
+            (item.status === "accepted" && !item.elderConfirmedAt),
+        );
+        setOpenRequest(open ?? null);
+      } catch {
+        // Allow a new request if the list cannot be loaded.
+      } finally {
+        if (!cancelled) setCheckingOpen(false);
+      }
+    }
+
+    void checkOpenRequest();
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   useEffect(() => {
     return () => {
@@ -145,6 +191,15 @@ function VoiceAssistContent({ elder }: { elder: ElderPublicProfile }) {
       setAudioUrl(url);
       cleanupRecording();
 
+      const elapsed = Date.now() - recordingStartedAtRef.current;
+      if (elapsed < MIN_RECORDING_MS || blob.size < 800) {
+        autoSubmitRef.current = false;
+        resetBlobPreview();
+        setError(t("tooShort"));
+        setPhase("ready");
+        return;
+      }
+
       if (autoSubmitRef.current) {
         setPhase("submitting");
         void submitRecording({ auto: true });
@@ -154,6 +209,7 @@ function VoiceAssistContent({ elder }: { elder: ElderPublicProfile }) {
     };
 
     recorder.start(250);
+    recordingStartedAtRef.current = Date.now();
     setSecondsLeft(MAX_RECORDING_SECONDS);
     setPhase("recording");
 
@@ -232,6 +288,7 @@ function VoiceAssistContent({ elder }: { elder: ElderPublicProfile }) {
       });
       const payload = (await response.json()) as {
         helpRequest?: { id: string };
+        reused?: boolean;
         error?: string;
       };
       if (!response.ok || !payload.helpRequest?.id) {
@@ -252,6 +309,31 @@ function VoiceAssistContent({ elder }: { elder: ElderPublicProfile }) {
   const resolvedCustomHint = customPlace
     ? t("meetingCustomHint", { place: customPlace })
     : t("meetingCustomFallbackHint", { address: elder.address });
+
+  if (checkingOpen) {
+    return (
+      <Page backHref="/">
+        <BigText tone="muted">{t("checkingOpen")}</BigText>
+      </Page>
+    );
+  }
+
+  if (openRequest) {
+    return (
+      <Page backHref="/">
+        <BigText as="h1" size="title" tone="brand" className="text-center">
+          {t("alreadyOpenTitle")}
+        </BigText>
+        <BigText className="text-center">{t("alreadyOpenBody")}</BigText>
+        <BigButton href={`/assist/status/${openRequest.id}`} variant="assist">
+          {t("openExisting")}
+        </BigButton>
+        <BigButton href="/" variant="neutral">
+          {t("backHome")}
+        </BigButton>
+      </Page>
+    );
+  }
 
   return (
     <Page backHref="/" hideLanguageSwitcher={phase === "recording"}>
@@ -386,13 +468,7 @@ function VoiceAssistContent({ elder }: { elder: ElderPublicProfile }) {
             </BigText>
           )}
           {audioUrl ? (
-            <audio
-              controls
-              src={audioUrl}
-              className="w-full rounded-2xl border-2 border-border"
-            >
-              {t("replay")}
-            </audio>
+            <BigAudioReview src={audioUrl} disabled={phase === "submitting"} />
           ) : null}
 
           <div className="flex flex-col gap-3">
@@ -417,18 +493,6 @@ function VoiceAssistContent({ elder }: { elder: ElderPublicProfile }) {
             </BigButton>
           </div>
 
-          <BigButton
-            variant="assistSoft"
-            disabled={phase === "submitting"}
-            onClick={() => {
-              const player = document.querySelector("audio");
-              if (player instanceof HTMLAudioElement) {
-                void player.play();
-              }
-            }}
-          >
-            {t("replay")}
-          </BigButton>
           <BigButton
             variant="neutral"
             disabled={phase === "submitting"}

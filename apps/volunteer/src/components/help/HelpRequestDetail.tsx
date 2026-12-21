@@ -64,6 +64,7 @@ export function HelpRequestDetail({
   );
   const [proofUrl, setProofUrl] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
+  const [confirmAccept, setConfirmAccept] = useState(false);
 
   const reload = useCallback(async () => {
     const response = await fetch(
@@ -421,14 +422,44 @@ export function HelpRequestDetail({
         ) : null}
 
         {isPending ? (
-          <button
-            type="button"
-            disabled={pending}
-            onClick={onAccept}
-            className="inline-flex min-h-12 items-center justify-center rounded-xl bg-emerald-700 px-4 py-3 text-base font-semibold text-white disabled:opacity-60"
-          >
-            {pending ? t("accepting") : t("accept")}
-          </button>
+          confirmAccept ? (
+            <div className="w-full space-y-3 rounded-2xl border border-emerald-200 bg-emerald-50 p-4">
+              <p className="text-base font-semibold text-slate-900">
+                {t("confirmAcceptTitle")}
+              </p>
+              <p className="text-sm text-slate-700">{t("confirmAcceptBody")}</p>
+              <div className="flex flex-wrap gap-2">
+                <button
+                  type="button"
+                  disabled={pending}
+                  onClick={onAccept}
+                  className="inline-flex min-h-12 items-center justify-center rounded-xl bg-emerald-700 px-4 py-3 text-base font-semibold text-white disabled:opacity-60"
+                >
+                  {pending ? t("accepting") : t("confirmAcceptYes")}
+                </button>
+                <button
+                  type="button"
+                  disabled={pending}
+                  onClick={() => setConfirmAccept(false)}
+                  className="inline-flex min-h-12 items-center justify-center rounded-xl bg-slate-200 px-4 py-3 text-base font-semibold text-slate-800"
+                >
+                  {t("confirmAcceptNo")}
+                </button>
+              </div>
+            </div>
+          ) : (
+            <button
+              type="button"
+              disabled={pending}
+              onClick={() => {
+                setError(null);
+                setConfirmAccept(true);
+              }}
+              className="inline-flex min-h-12 items-center justify-center rounded-xl bg-emerald-700 px-4 py-3 text-base font-semibold text-white disabled:opacity-60"
+            >
+              {t("accept")}
+            </button>
+          )
         ) : null}
 
         {isMineActive ? (

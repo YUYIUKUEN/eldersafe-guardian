@@ -1,7 +1,7 @@
 "use client";
 
 import { useTranslations } from "next-intl";
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { fetchElderSession } from "@/lib/elder/api-client";
 import { clearDeviceKey, readDeviceKey } from "@/lib/elder/device-storage";
 import { useRouter } from "@/i18n/navigation";
@@ -14,6 +14,14 @@ export function OnboardingGate({ children }: { children: React.ReactNode }) {
   const t = useTranslations("Elder");
   const router = useRouter();
   const [ready, setReady] = useState(false);
+  const [failed, setFailed] = useState(false);
+  const [retryTick, setRetryTick] = useState(0);
+
+  const retry = useCallback(() => {
+    setFailed(false);
+    setReady(false);
+    setRetryTick((value) => value + 1);
+  }, []);
 
   useEffect(() => {
     let active = true;
@@ -26,12 +34,7 @@ export function OnboardingGate({ children }: { children: React.ReactNode }) {
       }
 
       try {
-        const session = await Promise.race([
-          fetchElderSession(key),
-          new Promise<null>((resolve) => {
-            window.setTimeout(() => resolve(null), 8000);
-          }),
-        ]);
+        const session = await fetchElderSession(key);
         if (!active) return;
         if (session) {
           router.replace("/");
@@ -39,7 +42,10 @@ export function OnboardingGate({ children }: { children: React.ReactNode }) {
         }
         clearDeviceKey();
       } catch {
-        // Stay on onboarding if session check fails unexpectedly.
+        if (!active) return;
+        // Keep the saved key. A slow network must not force a new registration.
+        setFailed(true);
+        return;
       }
 
       if (active) setReady(true);
@@ -49,22 +55,26 @@ export function OnboardingGate({ children }: { children: React.ReactNode }) {
     return () => {
       active = false;
     };
-  }, [router]);
+  }, [retryTick, router]);
+
+  if (failed) {
+    return (
+      <Page hideLanguageSwitcher>
+        <BigText as="h1" size="title" tone="brand" className="text-center">
+          {t("sessionCheckFailedTitle")}
+        </BigText>
+        <BigText>{t("sessionCheckFailed")}</BigText>
+        <BigButton variant="assist" onClick={retry}>
+          {t("retrySession")}
+        </BigButton>
+      </Page>
+    );
+  }
 
   if (!ready) {
     return (
       <Page hideLanguageSwitcher>
         <BigText tone="muted">{t("checkingDevice")}</BigText>
-        <BigButton
-          variant="neutral"
-          className="mt-4"
-          onClick={() => {
-            clearDeviceKey();
-            setReady(true);
-          }}
-        >
-          {t("continueOnboarding")}
-        </BigButton>
       </Page>
     );
   }

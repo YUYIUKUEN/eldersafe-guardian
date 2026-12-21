@@ -8,6 +8,7 @@ import {
 import {
   createHelpRequest,
   listHelpRequestsForElder,
+  toPublicHelpRequest,
 } from "@/lib/elder/help-requests";
 import { resolveElderFromRequest } from "@/lib/elder/request-auth";
 import { getElderStore } from "@/lib/elder/store";
@@ -153,7 +154,7 @@ export async function POST(request: Request) {
 
   try {
     const bytes = new Uint8Array(await audio.arrayBuffer());
-    const { record, storeMode } = await createHelpRequest({
+    const { record, storeMode, reused } = await createHelpRequest({
       elderId: elder.id,
       audioBytes: bytes,
       mimeType,
@@ -170,6 +171,7 @@ export async function POST(request: Request) {
       targetId: record.id,
       metadata: {
         storeMode,
+        reused,
         audioPath: record.audioPath,
         meetingType,
         meetingPlace,
@@ -178,13 +180,8 @@ export async function POST(request: Request) {
     });
 
     return Response.json({
-      helpRequest: {
-        id: record.id,
-        status: record.status,
-        createdAt: record.createdAt,
-        meetingType: record.meetingType,
-        meetingPlace: record.meetingPlace,
-      },
+      helpRequest: toPublicHelpRequest(record),
+      reused,
       storeMode,
     });
   } catch (error) {

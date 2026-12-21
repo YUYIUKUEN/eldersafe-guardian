@@ -2,6 +2,7 @@ import { getTranslations } from "next-intl/server";
 import { connection } from "next/server";
 import { EmergencyAlertBanner } from "@/components/dashboard/EmergencyAlertBanner";
 import { HelpRequestChart } from "@/components/dashboard/HelpRequestChart";
+import { Link } from "@/i18n/navigation";
 import { requireAdminSession } from "@/lib/auth/require-access";
 import { loadDashboardStats } from "@/lib/dashboard/stats";
 import { createClient } from "@/lib/supabase/server";
@@ -15,6 +16,16 @@ const STAT_KEYS = [
   "emergenciesActive",
   "completedMonth",
 ] as const;
+
+const STAT_HREFS: Record<(typeof STAT_KEYS)[number], string> = {
+  eldersTotal: "/elders",
+  volunteersApproved: "/volunteers",
+  volunteersPending: "/volunteers",
+  helpToday: "/matches",
+  helpPending: "/matches",
+  emergenciesActive: "/emergencies",
+  completedMonth: "/matches",
+};
 
 export async function DashboardPanel() {
   await connection();
@@ -45,9 +56,10 @@ export async function DashboardPanel() {
 
       <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
         {STAT_KEYS.map((key) => (
-          <div
+          <Link
             key={key}
-            className={`rounded-xl border px-4 py-4 ${
+            href={STAT_HREFS[key]}
+            className={`rounded-xl border px-4 py-4 transition hover:border-brand ${
               key === "emergenciesActive" && stats.emergenciesActive > 0
                 ? "border-red-300 bg-red-50"
                 : "border-slate-200 bg-white/90"
@@ -63,7 +75,8 @@ export async function DashboardPanel() {
             >
               {stats[key]}
             </p>
-          </div>
+            <p className="mt-2 text-sm font-semibold text-brand">{t("openList")}</p>
+          </Link>
         ))}
       </div>
 

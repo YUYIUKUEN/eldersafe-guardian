@@ -4,6 +4,7 @@ import { hasLocale, NextIntlClientProvider } from "next-intl";
 import { getMessages, getTranslations, setRequestLocale } from "next-intl/server";
 import { notFound } from "next/navigation";
 import { routing } from "@/i18n/routing";
+import { OfflineBanner } from "@/components/OfflineBanner";
 import "./globals.css";
 
 const notoSansHK = Noto_Sans_HK({
@@ -50,6 +51,7 @@ export default async function LocaleLayout({
     <html lang={locale} className={`${notoSansHK.variable} h-full antialiased`}>
       <body className="flex min-h-full flex-col font-sans">
         <NextIntlClientProvider messages={messages}>
+          <OfflineBanner />
           {children}
         </NextIntlClientProvider>
       </body>

@@ -4,7 +4,7 @@
 > 標記說明：`[x]` = 已完成　`[ ]` = 未開始／進行中
 
 **目前進度：階段 1–5 核心流程已接上；教授會議項目 1–14 程式已合入 main；階段 6 本地驗收＋`docs/VERCEL_DEPLOY.md` 部署指南已備，欠你在 Vercel 實際建立三個專案並 Deploy。**  
-**2026-12-21 階段 5 收尾**：補上共用 `writeActivityLog`（三站寫入 `activity_logs` 改走同一工具）；共用 `hasSupabaseConfig`／`tryCreateSupabaseServiceClient`，長者端無金鑰時繼續用記憶體 fallback。migration `012` 重跑時會先 drop `emergencies_admin_select`。長者／管理員本機 `allowedDevOrigins` 加入 `127.0.0.1` 與 `localhost`。  
+**2026-12-21 階段 5 收尾**：補上共用 `writeActivityLog`（三站寫入 `activity_logs` 改走同一工具）；共用 `hasSupabaseConfig`／`tryCreateSupabaseServiceClient`，長者端無金鑰時繼續用記憶體 fallback。migration `012` 重跑時會先 drop `emergencies_admin_select`。長者／管理員本機 `allowedDevOrigins` 加入 `127.0.0.1` 與 `localhost`。合入 main 的真實使用改進時，緊急事件模組同時保留共用 `hasSupabaseConfig` 與警方追蹤頁電話／緊急聯絡人欄位。  
 **2026-11-24 第二階段（5–7、11）**：錄音畫面示範句；60 秒倒數並自動送出；取消求助即時位置，改選「約在屋企／指定地點」（個人資料／首次設定 `meeting_place`；未設定則用住址）；義工完成須上載相片＋文字說明（migration `015`）。  
 **2026-11-10 全流程修復**：已併入義工求助列表／接單／地圖／完成／紀錄（migrations `008`–`011`）；修 PDF barrel 全站 500、`NEXT_PUBLIC_*` 登入、錄音 `audio_path` 桶前綴、長者語言切換 session gate、義工 login Suspense。E2E：建立求助 → 接單 → 完成 → 確認加分 → 管理員 OK。  
 **2026-11-10 義工地圖**：修復接單／地圖頁 `Can't resolve 'leaflet'`（確認 `leaflet` 依賴、client-only 載入地圖、README 重裝說明）。  
@@ -20,7 +20,8 @@
 - **M2** 停用長者：`volunteer_can_access`／help_requests RLS 對齊  
 - **M3–M6** 義工列表錄音播放器、「我的積分」、積分文案、長者 `/profile` 入口  
 - **M7–M9** BigButton 停用對比、UUID／body 上限、緊急桌面通知／標題閃爍  
-**2026-11-24 答辯示範資料**：新增 `pnpm seed:defense-demo`（3 長者、8 義工、30 求助、2 緊急、一個月日誌）＋ `docs/DEFENSE_DEMO_SCRIPT.md` 五分鐘示範劇本（排行榜／活躍度／日誌）。
+**2026-11-24 答辯示範資料**：新增 `pnpm seed:defense-demo`（3 長者、8 義工、30 求助、2 緊急、一個月日誌）＋ `docs/DEFENSE_DEMO_SCRIPT.md` 五分鐘示範劇本（排行榜／活躍度／日誌）。  
+**2026-12-21 真實使用改進**：網絡逾時不再清除長者裝置密鑰；緊急求助先撥號再定位；防止重複求助單；取消／結束緊急要再確認；警方追蹤頁可致電同開地圖；義工接單前確認、顯示等候時間；管理員手機選單與儀表板捷徑。還原說明見 `docs/USABILITY_UPDATE.md`。
 
 ---
 
