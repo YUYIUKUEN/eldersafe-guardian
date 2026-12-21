@@ -8,6 +8,9 @@ export type HelpRequestListItem = {
   id: string;
   status: HelpRequestStatus;
   volunteerName: string | null;
+  volunteerPhone: string | null;
+  meetingType: "home" | "custom" | null;
+  meetingPlace: string | null;
   createdAt: string;
   acceptedAt: string | null;
   completedAt: string | null;
@@ -17,8 +20,6 @@ export type HelpRequestListItem = {
   canCancel: boolean;
   canConfirm: boolean;
   transcript: string | null;
-  meetingType: "home" | "custom" | null;
-  meetingPlace: string | null;
 };
 
 /** Elders may cancel before a volunteer finishes the job. */

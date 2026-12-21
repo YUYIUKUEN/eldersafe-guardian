@@ -19,6 +19,12 @@ type HelpRequestCardProps = {
   volunteerId: string;
 };
 
+function waitingMinutes(iso: string): number {
+  const created = Date.parse(iso);
+  if (!Number.isFinite(created)) return 0;
+  return Math.max(0, Math.floor((Date.now() - created) / 60_000));
+}
+
 function formatCreatedAt(iso: string, locale: string): string {
   try {
     return new Intl.DateTimeFormat(locale === "en" ? "en-HK" : "zh-HK", {
@@ -91,9 +97,16 @@ export function HelpRequestCard({
           </h2>
           <p className="mt-1 text-sm font-medium text-brand">{statusLabel}</p>
         </div>
-        <p className="text-sm text-slate-600">
-          {t("createdAt", { when: formatCreatedAt(item.createdAt, locale) })}
-        </p>
+        <div className="text-right">
+          <p className="text-sm text-slate-600">
+            {t("createdAt", { when: formatCreatedAt(item.createdAt, locale) })}
+          </p>
+          {isPending ? (
+            <p className="mt-1 text-sm font-semibold text-amber-800">
+              {t("waitingMinutes", { minutes: waitingMinutes(item.createdAt) })}
+            </p>
+          ) : null}
+        </div>
       </div>
 
       <dl className="mt-4 space-y-2 text-base text-slate-700">

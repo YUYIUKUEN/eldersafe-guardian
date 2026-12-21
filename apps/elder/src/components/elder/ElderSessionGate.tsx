@@ -1,7 +1,7 @@
 "use client";
 
 import { useTranslations } from "next-intl";
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import type { ElderPublicProfile } from "@eldersafe/shared";
 import { fetchElderSession } from "@/lib/elder/api-client";
 import {
@@ -22,8 +22,6 @@ type ElderSessionGateProps = {
 /** Survives locale remounts so language switch does not stick on "checking". */
 const sessionCache = new Map<string, ElderPublicProfile>();
 
-const SESSION_TIMEOUT_MS = 8_000;
-
 export function ElderSessionGate({
   children,
   requireSession = true,
@@ -33,6 +31,15 @@ export function ElderSessionGate({
   const [elder, setElder] = useState<ElderPublicProfile | null>(null);
   const [ready, setReady] = useState(false);
   const [failed, setFailed] = useState(false);
+  const [retryTick, setRetryTick] = useState(0);
+  const [confirmReset, setConfirmReset] = useState(false);
+
+  const retry = useCallback(() => {
+    setFailed(false);
+    setReady(false);
+    setConfirmReset(false);
+    setRetryTick((value) => value + 1);
+  }, []);
 
   useEffect(() => {
     let active = true;
@@ -64,15 +71,11 @@ export function ElderSessionGate({
       }
 
       try {
-        const session = await Promise.race([
-          fetchElderSession(key),
-          new Promise<null>((resolve) => {
-            window.setTimeout(() => resolve(null), SESSION_TIMEOUT_MS);
-          }),
-        ]);
+        const session = await fetchElderSession(key);
         if (!active) return;
 
         if (!session) {
+          // Only a real invalid/disabled key should wipe local identity.
           clearDeviceKey();
           sessionCache.delete(key);
           if (requireSession) {
@@ -86,10 +89,11 @@ export function ElderSessionGate({
 
         sessionCache.set(key, session.elder);
         setElder(session.elder);
+        setFailed(false);
         setReady(true);
       } catch {
         if (!active) return;
-        // Keep cached profile across transient failures / locale switches.
+        // Network / timeout: keep the saved key so the elder is not locked out.
         if (cached) {
           setElder(cached);
           setReady(true);
@@ -108,21 +112,39 @@ export function ElderSessionGate({
     return () => {
       active = false;
     };
-  }, [requireSession, router]);
+  }, [requireSession, retryTick, router]);
 
   if (failed) {
     return (
       <Page hideLanguageSwitcher>
-        <BigText tone="muted">{t("sessionCheckFailed")}</BigText>
-        <BigButton
-          variant="assist"
-          onClick={() => {
-            clearDeviceKey();
-            router.replace("/onboarding");
-          }}
-        >
-          {t("startOnboarding")}
+        <BigText as="h1" size="title" tone="brand" className="text-center">
+          {t("sessionCheckFailedTitle")}
+        </BigText>
+        <BigText>{t("sessionCheckFailed")}</BigText>
+        <BigButton variant="assist" onClick={retry}>
+          {t("retrySession")}
         </BigButton>
+        {confirmReset ? (
+          <>
+            <BigText tone="emergency">{t("resetDeviceWarning")}</BigText>
+            <BigButton
+              variant="emergencySoft"
+              onClick={() => {
+                clearDeviceKey();
+                router.replace("/onboarding");
+              }}
+            >
+              {t("confirmResetDevice")}
+            </BigButton>
+            <BigButton variant="neutral" onClick={() => setConfirmReset(false)}>
+              {t("keepMyDetails")}
+            </BigButton>
+          </>
+        ) : (
+          <BigButton variant="neutral" onClick={() => setConfirmReset(true)}>
+            {t("newPhoneStartAgain")}
+          </BigButton>
+        )}
       </Page>
     );
   }
@@ -131,16 +153,6 @@ export function ElderSessionGate({
     return (
       <Page hideLanguageSwitcher>
         <BigText tone="muted">{t("checkingDevice")}</BigText>
-        <BigButton
-          variant="neutral"
-          className="mt-4"
-          onClick={() => {
-            clearDeviceKey();
-            router.replace("/onboarding");
-          }}
-        >
-          {t("startOnboarding")}
-        </BigButton>
       </Page>
     );
   }

@@ -169,6 +169,9 @@ export async function POST(request: Request) {
         name: elder.name,
         age: elder.age,
         address: elder.address,
+        phone: elder.phone,
+        emergencyContactName: elder.emergencyContact.name,
+        emergencyContactPhone: elder.emergencyContact.phone,
         healthNotes: elder.healthNotes,
       },
     });

@@ -27,6 +27,7 @@ export type HelpRequestRecord = {
   meetingPlace: string | null;
   volunteerId: string | null;
   volunteerName: string | null;
+  volunteerPhone: string | null;
   createdAt: string;
   acceptedAt: string | null;
   completedAt: string | null;
@@ -100,10 +101,15 @@ function toListItem(record: HelpRequestRecord): HelpRequestListItem {
     record.status === "accepted" &&
     record.completedAt != null &&
     record.elderConfirmedAt == null;
+  const volunteerVisible =
+    record.status === "accepted" || record.status === "completed";
   return {
     id: record.id,
     status: record.status,
     volunteerName: record.volunteerName,
+    volunteerPhone: volunteerVisible ? (record.volunteerPhone ?? null) : null,
+    meetingType: record.meetingType,
+    meetingPlace: record.meetingPlace,
     createdAt: record.createdAt,
     acceptedAt: record.acceptedAt,
     completedAt: record.completedAt,
@@ -113,18 +119,54 @@ function toListItem(record: HelpRequestRecord): HelpRequestListItem {
     canCancel: canElderCancelHelpRequest(record),
     canConfirm: awaitingElderConfirm,
     transcript: record.transcript,
-    meetingType: record.meetingType,
-    meetingPlace: record.meetingPlace,
   };
+}
+
+export function toPublicHelpRequest(
+  record: HelpRequestRecord,
+): HelpRequestListItem {
+  return toListItem(record);
+}
+
+async function findOpenHelpRequest(
+  elderId: string,
+): Promise<{
+  record: HelpRequestRecord | null;
+  storeMode: "supabase" | "memory";
+}> {
+  const { items, storeMode } = await listHelpRequestsForElder(elderId);
+  const open = items.find(
+    (item) =>
+      item.status === "pending" ||
+      (item.status === "accepted" && item.elderConfirmedAt == null),
+  );
+  if (!open) return { record: null, storeMode };
+  const { record } = await getHelpRequestForElder(open.id, elderId);
+  return { record, storeMode };
 }
 
 export async function createHelpRequest(
   input: CreateHelpRequestInput,
-): Promise<{ record: HelpRequestRecord; storeMode: "supabase" | "memory" }> {
-  if (hasSupabaseConfig()) {
-    return createWithSupabase(input);
+): Promise<{
+  record: HelpRequestRecord;
+  storeMode: "supabase" | "memory";
+  reused: boolean;
+}> {
+  const existing = await findOpenHelpRequest(input.elderId);
+  if (existing.record) {
+    return {
+      record: existing.record,
+      storeMode: existing.storeMode,
+      reused: true,
+    };
   }
-  return createWithMemory(input);
+
+  if (hasSupabaseConfig()) {
+    const created = await createWithSupabase(input);
+    return { ...created, reused: false };
+  }
+  const created = await createWithMemory(input);
+  return { ...created, reused: false };
 }
 
 export async function listHelpRequestsForElder(
@@ -224,6 +266,7 @@ export async function simulateVolunteerTransition(input: {
       status: "accepted",
       volunteerId: current.volunteerId ?? randomUUID(),
       volunteerName: input.volunteerName?.trim() || "測試義工",
+      volunteerPhone: current.volunteerPhone,
       acceptedAt: now,
     };
   } else {
@@ -247,6 +290,7 @@ function emptyTimestamps(): Pick<
   HelpRequestRecord,
   | "volunteerId"
   | "volunteerName"
+  | "volunteerPhone"
   | "acceptedAt"
   | "completedAt"
   | "cancelledAt"
@@ -255,6 +299,7 @@ function emptyTimestamps(): Pick<
   return {
     volunteerId: null,
     volunteerName: null,
+    volunteerPhone: null,
     acceptedAt: null,
     completedAt: null,
     cancelledAt: null,
@@ -330,7 +375,7 @@ async function createWithSupabase(
 
   return {
     storeMode: "supabase",
-    record: mapRow(data, null),
+    record: mapRow(data, null, null),
   };
 }
 
@@ -338,16 +383,14 @@ async function listWithSupabase(elderId: string): Promise<HelpRequestRecord[]> {
   const supabase = createSupabaseServiceClient();
   const { data, error } = await supabase
     .from("help_requests")
-    .select(
-      `${HELP_REQUEST_SELECT}, volunteers(name)`,
-    )
+    .select(`${HELP_REQUEST_SELECT}, volunteers(name, phone)`)
     .eq("elder_id", elderId)
     .order("created_at", { ascending: false });
 
   if (error) throw new Error(error.message);
   return (data ?? []).map((row) => {
-    const volunteer = row.volunteers as { name?: string } | null;
-    return mapRow(row, volunteer?.name ?? null);
+    const volunteer = readVolunteerJoin(row.volunteers);
+    return mapRow(row, volunteer.name, volunteer.phone);
   });
 }
 
@@ -358,17 +401,15 @@ async function getOneWithSupabase(
   const supabase = createSupabaseServiceClient();
   const { data, error } = await supabase
     .from("help_requests")
-    .select(
-      `${HELP_REQUEST_SELECT}, volunteers(name)`,
-    )
+    .select(`${HELP_REQUEST_SELECT}, volunteers(name, phone)`)
     .eq("id", id)
     .eq("elder_id", elderId)
     .maybeSingle();
 
   if (error) throw new Error(error.message);
   if (!data) return null;
-  const volunteer = data.volunteers as { name?: string } | null;
-  return mapRow(data, volunteer?.name ?? null);
+  const volunteer = readVolunteerJoin(data.volunteers);
+  return mapRow(data, volunteer.name, volunteer.phone);
 }
 
 async function cancelWithMemory(input: {
@@ -425,7 +466,10 @@ async function cancelWithSupabase(input: {
 
   if (error) throw new Error(error.message);
   if (!data) throw new Error("HELP_REQUEST_NOT_CANCELLABLE");
-  return { record: mapRow(data, existing.volunteerName), storeMode: "supabase" };
+  return {
+    record: mapRow(data, existing.volunteerName, existing.volunteerPhone),
+    storeMode: "supabase",
+  };
 }
 
 async function confirmWithMemory(input: {
@@ -532,9 +576,25 @@ function asMeetingType(value: unknown): HelpMeetingType | null {
   return value === "home" || value === "custom" ? value : null;
 }
 
+function readVolunteerJoin(value: unknown): {
+  name: string | null;
+  phone: string | null;
+} {
+  const row = Array.isArray(value) ? value[0] : value;
+  if (!row || typeof row !== "object") {
+    return { name: null, phone: null };
+  }
+  const record = row as { name?: unknown; phone?: unknown };
+  return {
+    name: typeof record.name === "string" ? record.name : null,
+    phone: typeof record.phone === "string" ? record.phone : null,
+  };
+}
+
 function mapRow(
   row: Record<string, unknown>,
   volunteerName: string | null,
+  volunteerPhone: string | null,
 ): HelpRequestRecord {
   const meetingPlaceRaw = row.meeting_place;
   return {
@@ -551,6 +611,7 @@ function mapRow(
         : null,
     volunteerId: (row.volunteer_id as string | null) ?? null,
     volunteerName,
+    volunteerPhone,
     createdAt: row.created_at as string,
     acceptedAt: (row.accepted_at as string | null) ?? null,
     completedAt: (row.completed_at as string | null) ?? null,

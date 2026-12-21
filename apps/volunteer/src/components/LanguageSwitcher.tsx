@@ -12,10 +12,10 @@ export function LanguageSwitcher() {
   const pathname = usePathname();
 
   return (
-    <label className="flex items-center gap-2 text-sm text-slate-700">
-      <span className="font-medium">{t("language")}</span>
+    <label className="flex min-w-0 max-w-full items-center gap-2 text-sm text-slate-700">
+      <span className="whitespace-nowrap font-medium">{t("language")}</span>
       <select
-        className="min-h-10 rounded-lg border border-slate-300 bg-white px-3 py-2"
+        className="min-h-10 max-w-[11rem] rounded-lg border border-slate-300 bg-white px-3 py-2"
         value={locale}
         onChange={(event) =>
           router.replace(pathname, { locale: event.target.value as AppLocale })
@@ -24,7 +24,7 @@ export function LanguageSwitcher() {
       >
         {routing.locales.map((item) => (
           <option key={item} value={item}>
-            {item === "zh-HK" ? t("chineseHK") : t("english")}
+            {item === "zh-HK" ? t("chineseHKShort") : t("english")}
           </option>
         ))}
       </select>

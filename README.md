@@ -56,13 +56,14 @@ pnpm dev:admin       # http://localhost:3003
 2. 打開 http://localhost:3002 → 應看到「義工網站」標題，右上角可切換語言
 3. 打開 http://localhost:3003 → 應看到「管理員網站」標題，右上角可切換語言
 
-預設語言為 `zh-HK`；切到 `en` 後標題會變成英文。
+預設語言為 `zh-HK`。義工與管理員網站右上角可切換 `en`；長者 App 固定使用繁體中文（香港）。
 
 ## 語言
 
-預設 `zh-HK`，另支援 `en`。文案放在 `packages/shared/messages/`，頁面右上角可切換語言。
+預設 `zh-HK`，另支援 `en`。文案放在 `packages/shared/messages/`。
 
 ## 目前階段
 
-階段 1 完成；已接上 Supabase schema、連線工具與權限 proxy。  
-Env／權限測試說明：[`docs/AUTH_AND_ENV.md`](./docs/AUTH_AND_ENV.md)
+階段 1–5 核心流程已接上；真實使用改進見 [`docs/USABILITY_UPDATE.md`](./docs/USABILITY_UPDATE.md)。  
+Env／權限測試說明：[`docs/AUTH_AND_ENV.md`](./docs/AUTH_AND_ENV.md)  
+手動測試：[`docs/MANUAL_TEST_GUIDE.md`](./docs/MANUAL_TEST_GUIDE.md)

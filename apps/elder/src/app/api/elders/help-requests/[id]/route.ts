@@ -4,8 +4,10 @@ import {
   jsonSafeError,
   toSafeErrorCode,
 } from "@eldersafe/shared";
-import { getHelpRequestForElder } from "@/lib/elder/help-requests";
-import { canElderCancelHelpRequest } from "@/lib/elder/help-request-types";
+import {
+  getHelpRequestForElder,
+  toPublicHelpRequest,
+} from "@/lib/elder/help-requests";
 import { resolveElderFromRequest } from "@/lib/elder/request-auth";
 import { getElderStore } from "@/lib/elder/store";
 
@@ -37,11 +39,6 @@ export async function GET(request: Request, context: RouteContext) {
       return Response.json({ error: "not_found" }, { status: 404 });
     }
 
-    const awaitingElderConfirm =
-      record.status === "accepted" &&
-      record.completedAt != null &&
-      record.elderConfirmedAt == null;
-
     await store.writeActivity({
       actorType: "elder",
       actorId: elder.id,
@@ -52,22 +49,7 @@ export async function GET(request: Request, context: RouteContext) {
     });
 
     return Response.json({
-      helpRequest: {
-        id: record.id,
-        status: record.status,
-        volunteerName: record.volunteerName,
-        createdAt: record.createdAt,
-        acceptedAt: record.acceptedAt,
-        completedAt: record.completedAt,
-        cancelledAt: record.cancelledAt,
-        elderConfirmedAt: record.elderConfirmedAt,
-        awaitingElderConfirm,
-        canCancel: canElderCancelHelpRequest(record),
-        canConfirm: awaitingElderConfirm,
-        transcript: record.transcript,
-        meetingType: record.meetingType,
-        meetingPlace: record.meetingPlace,
-      },
+      helpRequest: toPublicHelpRequest(record),
       storeMode,
     });
   } catch (error) {
