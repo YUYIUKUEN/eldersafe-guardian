@@ -25,5 +25,11 @@
   },
   "devDependencies": {
     "pg": "^8.23.1"
+  },
+  "pnpm": {
+    "onlyBuiltDependencies": [
+      "ffmpeg-static",
+      "onnxruntime-node"
+    ]
   }
 }
