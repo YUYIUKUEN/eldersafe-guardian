@@ -11,7 +11,6 @@ import { createRequire } from "node:module";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
-import ffmpegStatic from "ffmpeg-static";
 import { clipTranscript } from "@/lib/elder/speech-recognition";
 
 const WHISPER_MODEL = "Xenova/whisper-small";
@@ -29,16 +28,7 @@ type GlobalWhisper = typeof globalThis & {
   __eldersafeCantoneseWhisper?: Promise<WhisperPipeline>;
 };
 
-function resolveFfmpegPath(): string {
-  const fromEnv = process.env.FFMPEG_PATH?.trim();
-  if (fromEnv && existsSync(fromEnv)) return fromEnv;
-  if (typeof ffmpegStatic === "string" && existsSync(ffmpegStatic)) {
-    return ffmpegStatic;
-  }
-  return "ffmpeg";
-}
-
-function transformersAnchors(): string[] {
+function packageAnchors(): string[] {
   const cwd = process.cwd();
   return [
     path.join(cwd, "package.json"),
@@ -48,10 +38,34 @@ function transformersAnchors(): string[] {
   ];
 }
 
+function loadInstalledPackage(packageName: string): unknown {
+  // Resolve with Node at runtime. A static import makes Turbopack fail the
+  // elder dev server when the package is missing from the app node_modules.
+  for (const anchor of packageAnchors()) {
+    if (!existsSync(anchor)) continue;
+    try {
+      return createRequire(anchor)(packageName);
+    } catch {
+      // Try the next install location.
+    }
+  }
+  return null;
+}
+
+function resolveFfmpegPath(): string {
+  const fromEnv = process.env.FFMPEG_PATH?.trim();
+  if (fromEnv && existsSync(fromEnv)) return fromEnv;
+  const ffmpegStatic = loadInstalledPackage("ffmpeg-static");
+  if (typeof ffmpegStatic === "string" && existsSync(ffmpegStatic)) {
+    return ffmpegStatic;
+  }
+  return "ffmpeg";
+}
+
 function resolveTransformersModuleUrl(): string | null {
   // Turbopack only looks in the app's own node_modules. Node can also find a
   // copy hoisted to the monorepo root, so resolve from a few package anchors.
-  for (const anchor of transformersAnchors()) {
+  for (const anchor of packageAnchors()) {
     if (!existsSync(anchor)) continue;
     try {
       const resolved = createRequire(anchor).resolve("@huggingface/transformers");
@@ -190,10 +204,10 @@ export async function transcribeCantoneseAudio(input: {
 }): Promise<string | null> {
   if (input.bytes.byteLength < 800) return null;
 
-  const audio = await decodeToWhisperAudio(input.bytes, input.extension);
-  if (audio.length < MIN_AUDIO_SAMPLES) return null;
-
   try {
+    const audio = await decodeToWhisperAudio(input.bytes, input.extension);
+    if (audio.length < MIN_AUDIO_SAMPLES) return null;
+
     const transcriber = await getWhisperPipeline();
     const output = await transcriber(audio, {
       language: "chinese",

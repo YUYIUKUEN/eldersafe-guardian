@@ -33,7 +33,7 @@ pnpm install
 
 > 若義工網站按「接單」或開地圖時出現 `Module not found: Can't resolve 'leaflet'`，代表 `node_modules` 尚未裝好地圖依賴。請在**專案根目錄**再跑一次 `pnpm install`，然後刪除 `apps/volunteer/.next` 並重新 `pnpm dev:volunteer`。
 >
-> 長者網站錄音轉文字需要 `@huggingface/transformers`。請在專案根目錄執行 `pnpm install`。若 `localhost:3001` 仍出現 `Can't resolve '@huggingface/transformers'`，刪除 `apps/elder/.next` 後重新 `pnpm dev:elder`。
+> 長者網站錄音轉文字需要 `@huggingface/transformers` 和 `ffmpeg-static`。請在專案根目錄執行 `pnpm install`。若 `localhost:3001` 仍出現找不到這兩個套件的 Build Error，刪除 `apps/elder/.next` 後重新 `pnpm dev:elder`。
 
 一次啟動三個網站（請在專案根目錄執行）：
 
