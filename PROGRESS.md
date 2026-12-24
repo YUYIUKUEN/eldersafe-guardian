@@ -5,6 +5,7 @@
 
 **目前進度：階段 1–5 已完成（含共用日誌與本機 fallback）；12 月 21 日真實使用改進與教授會議跟進已合入；階段 6 本地驗收＋`docs/VERCEL_DEPLOY.md` 部署指南已備，欠你在 Vercel 實際建立三個專案並 Deploy。資料庫需套用 migration `017`、`018`。**  
 **2026-12-24 錄音轉換文字修復**：長者錄音完成後，伺服器會把錄音轉成粵語文字，填入可修改的文字框；送出時若仍未有文字稿，會再轉一次。義工列表／詳情可看到文字稿。第一次轉換會下載語音模型，需稍等。  
+**2026-12-24 本機編譯修復**：長者網站 `localhost:3001` 不再因 Turbopack 找不到 `@huggingface/transformers` 而整頁 Build Error。套件改由 Node 在執行時載入；錄音仍會轉成粵語文字。  
 **2026-12-21 合入 main**：真實使用改進、階段 5 共用日誌／本機 fallback，以及教授會議跟進（家人緊急聯絡、錄音轉換文字、長者取消求助單）已一併保留。  
 **2026-12-21 階段 5 收尾**：補上共用 `writeActivityLog`（三站寫入 `activity_logs` 改走同一工具）；共用 `hasSupabaseConfig`／`tryCreateSupabaseServiceClient`，長者端無金鑰時繼續用記憶體 fallback。migration `012` 重跑時會先 drop `emergencies_admin_select`。長者／管理員本機 `allowedDevOrigins` 加入 `127.0.0.1` 與 `localhost`。合入 main 的真實使用改進時，緊急事件模組同時保留共用 `hasSupabaseConfig` 與警方追蹤頁電話／緊急聯絡人欄位。  
 **2026-12-21 教授會議跟進**：緊急求助可選「打俾家人」（平安鐘方式）或緊急電話，不必直接 999（migration `017` `contact_method`）；長者錄音加入錄音轉換文字，義工／狀態頁可睇文字稿；長者可在義工完成前取消求助單（含已接單），並有再次確認。全流程示範步驟見 `docs/PROFESSOR_WALKTHROUGH.md`。檢查時一併修好義工列表未顯示見面地點（migration `018` 還原 feed RPC）、錄音未載入時仍顯示文字稿，以及管理員配對詳情未能播放錄音。
@@ -65,6 +66,7 @@
 - [x] 藍色按鈕全螢幕錄音（MediaRecorder、iOS/Android 格式偵測、最長 60 秒）
 - [x] 錄音轉換文字：錄音時即時轉文字，送出前可核對／修改，寫入 `help_requests.transcript`
 - [x] 2026-12-24：錄音完成後以伺服器粵語轉寫填入文字框；即時轉寫失敗時仍可轉文字，義工可睇文字稿
+- [x] 2026-12-24：修正 localhost:3001 因找不到 `@huggingface/transformers` 而出現 Build Error
 - [x] 錄音畫面上示範句（項目 5）
 - [x] 錄音 60 秒倒數；滿時自動結束並送出（項目 6）
 - [x] 錄音上傳 `voice-recordings`、建立 `help_requests`（待接單）+ 見面地點 + `activity_logs`（裝置密鑰 API）

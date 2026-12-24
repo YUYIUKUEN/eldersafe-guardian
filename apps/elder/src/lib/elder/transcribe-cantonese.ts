@@ -7,8 +7,10 @@
 import { spawn } from "node:child_process";
 import { existsSync } from "node:fs";
 import { mkdtemp, rm, writeFile } from "node:fs/promises";
+import { createRequire } from "node:module";
 import { tmpdir } from "node:os";
 import path from "node:path";
+import { pathToFileURL } from "node:url";
 import ffmpegStatic from "ffmpeg-static";
 import { clipTranscript } from "@/lib/elder/speech-recognition";
 
@@ -36,18 +38,69 @@ function resolveFfmpegPath(): string {
   return "ffmpeg";
 }
 
+function transformersAnchors(): string[] {
+  const cwd = process.cwd();
+  return [
+    path.join(cwd, "package.json"),
+    path.join(cwd, "apps", "elder", "package.json"),
+    path.join(cwd, "..", "package.json"),
+    path.join(cwd, "..", "..", "package.json"),
+  ];
+}
+
+function resolveTransformersModuleUrl(): string | null {
+  // Turbopack only looks in the app's own node_modules. Node can also find a
+  // copy hoisted to the monorepo root, so resolve from a few package anchors.
+  for (const anchor of transformersAnchors()) {
+    if (!existsSync(anchor)) continue;
+    try {
+      const resolved = createRequire(anchor).resolve("@huggingface/transformers");
+      return pathToFileURL(resolved).href;
+    } catch {
+      // Try the next install location.
+    }
+  }
+  return null;
+}
+
+async function loadTransformers(): Promise<
+  typeof import("@huggingface/transformers")
+> {
+  try {
+    // Leave this import for Node at runtime. Turbopack otherwise fails the
+    // elder dev server with "Can't resolve '@huggingface/transformers'".
+    return await import(
+      /* webpackIgnore: true */
+      /* turbopackIgnore: true */
+      "@huggingface/transformers"
+    );
+  } catch (error) {
+    const moduleUrl = resolveTransformersModuleUrl();
+    if (!moduleUrl) throw error;
+    return (await import(
+      /* webpackIgnore: true */
+      /* turbopackIgnore: true */
+      moduleUrl
+    )) as typeof import("@huggingface/transformers");
+  }
+}
+
 function getWhisperPipeline(): Promise<WhisperPipeline> {
   const globalState = globalThis as GlobalWhisper;
   if (!globalState.__eldersafeCantoneseWhisper) {
     globalState.__eldersafeCantoneseWhisper = (async () => {
-      const { pipeline } = await import("@huggingface/transformers");
+      const { pipeline } = await loadTransformers();
       const transcriber = await pipeline(
         "automatic-speech-recognition",
         WHISPER_MODEL,
         { dtype: "q8" },
       );
       return transcriber as unknown as WhisperPipeline;
-    })();
+    })().catch((error: unknown) => {
+      // Allow the next recording to retry if the model failed to load.
+      globalState.__eldersafeCantoneseWhisper = undefined;
+      throw error;
+    });
   }
   return globalState.__eldersafeCantoneseWhisper;
 }
@@ -140,10 +193,15 @@ export async function transcribeCantoneseAudio(input: {
   const audio = await decodeToWhisperAudio(input.bytes, input.extension);
   if (audio.length < MIN_AUDIO_SAMPLES) return null;
 
-  const transcriber = await getWhisperPipeline();
-  const output = await transcriber(audio, {
-    language: "chinese",
-    task: "transcribe",
-  });
-  return cleanWhisperText(readTranscriptText(output));
+  try {
+    const transcriber = await getWhisperPipeline();
+    const output = await transcriber(audio, {
+      language: "chinese",
+      task: "transcribe",
+    });
+    return cleanWhisperText(readTranscriptText(output));
+  } catch {
+    // A missing speech package must not take down the elder site.
+    return null;
+  }
 }
