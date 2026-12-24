@@ -12,6 +12,9 @@ import {
 } from "@/lib/elder/help-requests";
 import { resolveElderFromRequest } from "@/lib/elder/request-auth";
 import { getElderStore } from "@/lib/elder/store";
+import { transcribeCantoneseAudio } from "@/lib/elder/transcribe-cantonese";
+
+export const maxDuration = 60;
 
 const ALLOWED_EXTENSIONS = new Set(["webm", "ogg", "mp4", "m4a", "wav"]);
 const ALLOWED_MIME_PREFIXES = ["audio/", "video/webm", "video/mp4"];
@@ -160,10 +163,17 @@ export async function POST(request: Request) {
   }
 
   const meetingPlace = resolveMeetingPlace(meetingType, elder);
-  const transcript = parseTranscript(form.get("transcript"));
+  let transcript = parseTranscript(form.get("transcript"));
 
   try {
     const bytes = new Uint8Array(await audio.arrayBuffer());
+    if (!transcript) {
+      try {
+        transcript = await transcribeCantoneseAudio({ bytes, extension });
+      } catch {
+        transcript = null;
+      }
+    }
     const { record, storeMode, reused } = await createHelpRequest({
       elderId: elder.id,
       audioBytes: bytes,

@@ -50,6 +50,8 @@ function VoiceAssistContent({ elder }: { elder: ElderPublicProfile }) {
   const [interimTranscript, setInterimTranscript] = useState("");
   const [speechSupported, setSpeechSupported] = useState(false);
   const [speechHint, setSpeechHint] = useState<string | null>(null);
+  const [transcribing, setTranscribing] = useState(false);
+  const [transcribeFailed, setTranscribeFailed] = useState(false);
   const [openRequest, setOpenRequest] = useState<HelpRequestListItem | null>(
     null,
   );
@@ -65,6 +67,9 @@ function VoiceAssistContent({ elder }: { elder: ElderPublicProfile }) {
   const autoSubmitRef = useRef(false);
   const meetingTypeRef = useRef<HelpMeetingType>(meetingType);
   const transcriptRef = useRef("");
+  const interimTranscriptRef = useRef("");
+  const transcriptEditedRef = useRef(false);
+  const transcribeSeqRef = useRef(0);
   const speechRef = useRef<SpeechCaptureHandle | null>(null);
   const recordingStartedAtRef = useRef(0);
 
@@ -137,7 +142,68 @@ function VoiceAssistContent({ elder }: { elder: ElderPublicProfile }) {
   function stopSpeechCapture() {
     speechRef.current?.stop();
     speechRef.current = null;
+    const merged = clipTranscript(
+      `${transcriptRef.current} ${interimTranscriptRef.current}`,
+    );
+    if (merged) {
+      transcriptRef.current = merged;
+      setTranscript(merged);
+    }
+    interimTranscriptRef.current = "";
     setInterimTranscript("");
+  }
+
+  async function transcribeRecordingBlob(): Promise<void> {
+    const blob = blobRef.current;
+    const picked = format ?? pickSupportedAudioFormat();
+    const deviceKey = readDeviceKey();
+    const seq = transcribeSeqRef.current + 1;
+    transcribeSeqRef.current = seq;
+    if (!blob || !picked || !deviceKey) {
+      setTranscribing(false);
+      setTranscribeFailed(true);
+      return;
+    }
+
+    setTranscribing(true);
+    setTranscribeFailed(false);
+    try {
+      const body = new FormData();
+      body.append(
+        "audio",
+        new File([blob], `voice.${picked.extension}`, {
+          type: blob.type || picked.mimeType || "application/octet-stream",
+        }),
+      );
+      body.append("mimeType", blob.type || picked.mimeType || "");
+      body.append("extension", picked.extension);
+      const response = await fetch("/api/elders/transcribe", {
+        method: "POST",
+        headers: { "X-Elder-Device-Key": deviceKey },
+        body,
+      });
+      const payload = (await response.json().catch(() => ({}))) as {
+        transcript?: string | null;
+      };
+      if (seq !== transcribeSeqRef.current) return;
+      const spoken = clipTranscript(payload.transcript ?? "");
+      if (response.ok && spoken && !transcriptEditedRef.current) {
+        transcriptRef.current = spoken;
+        setTranscript(spoken);
+        setSpeechHint(null);
+      } else if (!clipTranscript(transcriptRef.current)) {
+        setTranscribeFailed(true);
+      }
+    } catch {
+      if (seq !== transcribeSeqRef.current) return;
+      if (!clipTranscript(transcriptRef.current)) {
+        setTranscribeFailed(true);
+      }
+    } finally {
+      if (seq === transcribeSeqRef.current) {
+        setTranscribing(false);
+      }
+    }
   }
 
   function cleanupRecording() {
@@ -203,7 +269,10 @@ function VoiceAssistContent({ elder }: { elder: ElderPublicProfile }) {
     setTranscript("");
     setInterimTranscript("");
     setSpeechHint(null);
+    setTranscribeFailed(false);
     transcriptRef.current = "";
+    interimTranscriptRef.current = "";
+    transcriptEditedRef.current = false;
     const canSpeech = isSpeechRecognitionSupported();
     setSpeechSupported(canSpeech);
 
@@ -213,6 +282,7 @@ function VoiceAssistContent({ elder }: { elder: ElderPublicProfile }) {
         onText: (finalText, interimText) => {
           setTranscript(finalText);
           transcriptRef.current = finalText;
+          interimTranscriptRef.current = interimText;
           setInterimTranscript(interimText);
         },
         onError: () => {
@@ -258,12 +328,12 @@ function VoiceAssistContent({ elder }: { elder: ElderPublicProfile }) {
         return;
       }
 
-      if (autoSubmitRef.current) {
-        setPhase("submitting");
-        void submitRecording({ auto: true });
-        return;
-      }
-      setPhase("review");
+      setPhase(autoSubmitRef.current ? "submitting" : "review");
+      void transcribeRecordingBlob().then(() => {
+        if (autoSubmitRef.current) {
+          void submitRecording({ auto: true });
+        }
+      });
     };
 
     recorder.start(250);
@@ -305,10 +375,15 @@ function VoiceAssistContent({ elder }: { elder: ElderPublicProfile }) {
     setError(null);
     autoSubmitRef.current = false;
     resetBlobPreview();
+    transcribeSeqRef.current += 1;
     setTranscript("");
     setInterimTranscript("");
     transcriptRef.current = "";
+    interimTranscriptRef.current = "";
+    transcriptEditedRef.current = false;
     setSpeechHint(null);
+    setTranscribing(false);
+    setTranscribeFailed(false);
     setSecondsLeft(MAX_RECORDING_SECONDS);
     setPhase("ready");
   }
@@ -567,13 +642,24 @@ function VoiceAssistContent({ elder }: { elder: ElderPublicProfile }) {
             placeholder={t("speechReviewPlaceholder")}
             onChange={(event) => {
               const next = event.target.value.slice(0, MAX_TRANSCRIPT_CHARS);
+              transcriptEditedRef.current = true;
               setTranscript(next);
               transcriptRef.current = next;
             }}
           />
-          <BigText className="text-center" tone="muted">
-            {t("speechReviewHint")}
-          </BigText>
+          {transcribing ? (
+            <BigText className="text-center" tone="assist">
+              {t("speechConverting")}
+            </BigText>
+          ) : transcribeFailed ? (
+            <BigText className="text-center" tone="muted">
+              {t("speechConvertFailed")}
+            </BigText>
+          ) : (
+            <BigText className="text-center" tone="muted">
+              {t("speechReviewHint")}
+            </BigText>
+          )}
 
           <div className="flex flex-col gap-3">
             <BigText size="caption" className="text-center">
@@ -606,10 +692,14 @@ function VoiceAssistContent({ elder }: { elder: ElderPublicProfile }) {
           </BigButton>
           <BigButton
             variant="assist"
-            disabled={phase === "submitting"}
+            disabled={phase === "submitting" || transcribing}
             onClick={() => void submitRecording()}
           >
-            {phase === "submitting" ? t("submitting") : t("submit")}
+            {phase === "submitting"
+              ? t("submitting")
+              : transcribing
+                ? t("speechConverting")
+                : t("submit")}
           </BigButton>
         </section>
       ) : null}

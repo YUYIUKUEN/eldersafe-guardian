@@ -7,6 +7,11 @@ const nextConfig: NextConfig = {
   cacheComponents: true,
   partialPrefetching: true,
   transpilePackages: ["@eldersafe/shared"],
+  serverExternalPackages: [
+    "@huggingface/transformers",
+    "onnxruntime-node",
+    "ffmpeg-static",
+  ],
   // Phone / tunnel testing (ngrok etc.): Next.js 16 blocks cross-origin
   // /_next dev assets unless the tunnel host is allowlisted.
   allowedDevOrigins: [
